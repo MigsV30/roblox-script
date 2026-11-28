@@ -8,20 +8,22 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 -- // Library
 local Library = loadstring(game:HttpGet(
 	"https://raw.githubusercontent.com/MigsV30/roblox-script/refs/heads/BL-Farm-Script/BL-Farm%20UI"
-))()
+	))()
 
 local Window = Library.new({
 	DefaultPageName = "Auto Farm",
 	DefaultPageSubtitle = "Automate your progress!"
 })
 
--- // Folder
+-- // Folders
+local Effects = workspace:WaitForChild("Effects")
 local Systems = workspace:WaitForChild("Systems")
 local RemotesFolder = ReplicatedStorage:WaitForChild("Remotes")
 
 -- // Remotes
 local Remotes = {
 	Obby = RemotesFolder:WaitForChild("ClaimObbyBonus"),
+	CollectTurkey = RemotesFolder:WaitForChild("ClaimTurkeyLeg"),
 	TimeReward = RemotesFolder:WaitForChild("ClaimPlaytimeReward"),
 	CollectItems = RemotesFolder:WaitForChild("CollectCollectableObject"),
 	CollectVariants = RemotesFolder:WaitForChild("CollectVariantTokenSpawn")
@@ -79,6 +81,13 @@ local AutoObbySettings = {
 	}
 }
 
+local Event = {
+	Name = "Auto Turkey Leg",
+	Desc = "Automatically collect your turkey legs!",
+	Active = false,
+	Order = 1
+}
+
 local Misc = {
 	WhiteScreen = {
 		Name = "White Screen",
@@ -105,23 +114,23 @@ local LastClaim = {
 
 local LastTimeReward = 0
 
+-- // Timer Labels
+local ObbyTimerLabels = {}
+
 -- // Helpers
 local function Teleport(Position)
 	local Character = Player.Character
-
 	if not Character then
 		return false
 	end
 
 	local Humanoid = Character:FindFirstChildOfClass("Humanoid")
 	local RootPart = Character:FindFirstChild("HumanoidRootPart")
-
 	if not Humanoid or not RootPart or Humanoid.Health <= 0 then
 		return false
 	end
 
 	local TargetCFrame
-
 	if typeof(Position) == "CFrame" then
 		TargetCFrame = Position
 	elseif typeof(Position) == "Instance" then
@@ -139,7 +148,6 @@ local function Teleport(Position)
 	return true
 end
 
--- // Find Active Folder
 local function FindActiveFolder(FolderName)
 	for _, Object in ipairs(Systems:GetChildren()) do
 		if Object.Name == FolderName and #Object:GetChildren() > 0 then
@@ -150,7 +158,6 @@ local function FindActiveFolder(FolderName)
 	return nil
 end
 
--- // Find Closest Reference
 local function FindClosestReference(Object, ReferenceFolder)
 	local ObjectPosition = Object:GetPivot().Position
 
@@ -171,7 +178,6 @@ local function FindClosestReference(Object, ReferenceFolder)
 	return ClosestReference
 end
 
--- // Process Farm
 local function ProcessFarm(SpawnFolder, ReferenceFolder, Remote, Setting)
 	for _, Object in ipairs(SpawnFolder:GetChildren()) do
 		if not AutoFarms[Setting].Active then
@@ -198,14 +204,8 @@ local function RunAutoItems()
 	while task.wait(0.5) do
 		if AutoFarms.AutoItems.Active then
 			local SpawnFolder = FindActiveFolder("ActiveCollectableObjects")
-
 			if SpawnFolder then
-				ProcessFarm(
-					SpawnFolder,
-					ReferenceFolder,
-					Remotes.CollectItems,
-					"AutoItems"
-				)
+				ProcessFarm(SpawnFolder, ReferenceFolder, Remotes.CollectItems, "AutoItems")
 			end
 		end
 	end
@@ -218,12 +218,73 @@ local function RunAutoVariants()
 
 	while task.wait(0.5) do
 		if AutoFarms.AutoVariants.Active then
-			ProcessFarm(
-				SpawnFolder,
-				ReferenceFolder,
-				Remotes.CollectVariants,
-				"AutoVariants"
-			)
+			ProcessFarm(SpawnFolder, ReferenceFolder, Remotes.CollectVariants, "AutoVariants")
+		end
+	end
+end
+
+-- // Format Timer
+local function FormatTime(Seconds)
+	Seconds = math.max(0, math.floor(Seconds))
+
+	local Minutes = math.floor(Seconds / 60)
+	local RemainingSeconds = Seconds % 60
+
+	return string.format("%02d:%02d", Minutes, RemainingSeconds)
+end
+
+-- // Setup Obby Timer
+local function SetupObbyTimer(Name)
+	local Card = Window:GetGui():FindFirstChild(Name, true)
+
+	if not Card then
+		warn("Obby card not found:", Name)
+		return
+	end
+
+	local OriginalTimer = Card:FindFirstChild("Timer")
+
+	if not OriginalTimer then
+		warn("Original timer not found:", Name)
+		return
+	end
+
+	-- Hide library stopwatch
+	OriginalTimer.TextTransparency = 1
+
+	-- Create countdown label
+	local TimerLabel = Instance.new("TextLabel")
+	TimerLabel.Name = "CooldownTimer"
+	TimerLabel.AnchorPoint = OriginalTimer.AnchorPoint
+	TimerLabel.BackgroundTransparency = 1
+	TimerLabel.Position = OriginalTimer.Position
+	TimerLabel.Size = OriginalTimer.Size
+	TimerLabel.FontFace = OriginalTimer.FontFace
+	TimerLabel.Text = "00:00"
+	TimerLabel.TextColor3 = OriginalTimer.TextColor3
+	TimerLabel.TextScaled = true
+	TimerLabel.TextStrokeTransparency = 0
+	TimerLabel.TextWrapped = true
+	TimerLabel.TextXAlignment = OriginalTimer.TextXAlignment
+	TimerLabel.TextYAlignment = OriginalTimer.TextYAlignment
+	TimerLabel.ZIndex = OriginalTimer.ZIndex + 1
+	TimerLabel.Parent = Card
+
+	ObbyTimerLabels[Name] = TimerLabel
+end
+
+-- // Update Obby Timers
+local function RunObbyTimers()
+	while task.wait(0.25) do
+		for Name, Data in pairs(AutoObbySettings) do
+			local TimerLabel = ObbyTimerLabels[Name]
+
+			if TimerLabel and TimerLabel.Parent then
+				local Elapsed = os.time() - LastClaim[Name]
+				local Remaining = math.max(0, Data.Cooldown - Elapsed)
+
+				TimerLabel.Text = FormatTime(Remaining)
+			end
 		end
 	end
 end
@@ -247,6 +308,39 @@ local function RunAutoObby()
 					end
 				end
 			end
+		end
+	end
+end
+
+-- // Auto Turkey
+local function RunAutoTurkey()
+	local LastFallingLeg = nil
+
+	while task.wait(0.25) do
+		if Event.Active then
+			local FallingLeg = Effects:FindFirstChild("FallingLeg", true)
+
+			if FallingLeg and FallingLeg ~= LastFallingLeg then
+				if FallingLeg:IsA("BasePart") or FallingLeg:IsA("Model") then
+					if Teleport(FallingLeg) then
+						LastFallingLeg = FallingLeg
+
+						for i = 0, 43 do
+							if not Event.Active or not FallingLeg.Parent then
+								break
+							end
+
+							Remotes.CollectTurkey:FireServer(i)
+							task.wait(0.1)
+						end
+					end
+				end
+
+			elseif not FallingLeg then
+				LastFallingLeg = nil
+			end
+		else
+			LastFallingLeg = nil
 		end
 	end
 end
@@ -299,6 +393,7 @@ WhiteFrame.Parent = WhiteScreenGui
 -- // Pages
 local FarmPage = Window.DefaultPage
 local ObbyPage = Window:CreatePage("Obby", "Automatically complete obbies!")
+local EventPage = Window:CreatePage("Events", "Automatically collect event rewards!")
 local MiscPage = Window:CreatePage("Misc", "Additional features!")
 
 -- // Auto Farm Toggles
@@ -331,12 +426,28 @@ for Name, Data in pairs(AutoObbySettings) do
 		Title = Data.Name,
 		Description = Data.Desc,
 		Order = Data.Order,
+		Timer = true,
+		TimerText = "00:00",
 
 		Callback = function(Value)
 			Data.Active = Value
 		end
 	})
+
+	SetupObbyTimer(Name)
 end
+
+-- // Auto Turkey Toggle
+EventPage:AddToggle({
+	Name = "AutoTurkey",
+	Title = Event.Name,
+	Description = Event.Desc,
+	Order = Event.Order,
+
+	Callback = function(Value)
+		Event.Active = Value
+	end
+})
 
 -- // Misc Toggles
 MiscPage:AddToggle({
@@ -366,4 +477,6 @@ MiscPage:AddToggle({
 task.spawn(RunAutoItems)
 task.spawn(RunAutoVariants)
 task.spawn(RunAutoObby)
+task.spawn(RunObbyTimers)
+task.spawn(RunAutoTurkey)
 task.spawn(RunClaimTimeReward)
