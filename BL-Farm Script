@@ -120,9 +120,55 @@ local function Teleport(Position)
 		return false
 	end
 
-	Character:PivotTo(Position)
+	local TargetCFrame
+
+	if typeof(Position) == "CFrame" then
+		TargetCFrame = Position
+	elseif typeof(Position) == "Instance" then
+		if Position:IsA("BasePart") or Position:IsA("Model") then
+			TargetCFrame = Position:GetPivot()
+		else
+			return false
+		end
+	else
+		return false
+	end
+
+	Character:PivotTo(TargetCFrame + Vector3.new(0, 3, 0))
 
 	return true
+end
+
+-- // Find Active Folder
+local function FindActiveFolder(FolderName)
+	for _, Object in ipairs(Systems:GetChildren()) do
+		if Object.Name == FolderName and #Object:GetChildren() > 0 then
+			return Object
+		end
+	end
+
+	return nil
+end
+
+-- // Find Closest Reference
+local function FindClosestReference(Object, ReferenceFolder)
+	local ObjectPosition = Object:GetPivot().Position
+
+	local ClosestReference = nil
+	local ClosestDistance = math.huge
+
+	for _, Reference in ipairs(ReferenceFolder:GetChildren()) do
+		if Reference:IsA("BasePart") then
+			local Distance = (Reference.Position - ObjectPosition).Magnitude
+
+			if Distance < ClosestDistance then
+				ClosestDistance = Distance
+				ClosestReference = Reference
+			end
+		end
+	end
+
+	return ClosestReference
 end
 
 -- // Process Farm
@@ -133,11 +179,11 @@ local function ProcessFarm(SpawnFolder, ReferenceFolder, Remote, Setting)
 		end
 
 		if Object:IsA("BasePart") or Object:IsA("Model") then
-			local ReferencePart = ReferenceFolder:FindFirstChild(Object.Name)
+			local Reference = FindClosestReference(Object, ReferenceFolder)
 
-			if ReferencePart then
+			if Reference then
 				if Teleport(Object:GetPivot()) then
-					Remote:FireServer(ReferencePart)
+					Remote:FireServer(Reference)
 					task.wait(0.2)
 				end
 			end
@@ -147,17 +193,20 @@ end
 
 -- // Auto Items
 local function RunAutoItems()
-	local SpawnFolder = Systems:WaitForChild("ActiveCollectableObjects")
 	local ReferenceFolder = Systems:WaitForChild("CollectableObjects")
 
 	while task.wait(0.5) do
 		if AutoFarms.AutoItems.Active then
-			ProcessFarm(
-				SpawnFolder,
-				ReferenceFolder,
-				Remotes.CollectItems,
-				"AutoItems"
-			)
+			local SpawnFolder = FindActiveFolder("ActiveCollectableObjects")
+
+			if SpawnFolder then
+				ProcessFarm(
+					SpawnFolder,
+					ReferenceFolder,
+					Remotes.CollectItems,
+					"AutoItems"
+				)
+			end
 		end
 	end
 end
@@ -188,7 +237,7 @@ local function RunAutoObby()
 				local LastTime = LastClaim[Name] or 0
 
 				if CurrentTime - LastTime >= Data.Cooldown then
-					if Teleport(Data.Position:GetPivot()) then
+					if Teleport(Data.Position) then
 						task.wait(1)
 
 						if Data.Active then
