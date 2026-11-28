@@ -8,7 +8,7 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 -- // Library
 local Library = loadstring(game:HttpGet(
 	"https://raw.githubusercontent.com/MigsV30/roblox-script/refs/heads/BL-Farm-Script/BL-Farm%20UI"
-	))()
+))()
 
 local Window = Library.new({
 	DefaultPageName = "Auto Farm",
@@ -125,18 +125,17 @@ local function Teleport(Position)
 	return true
 end
 
-local function ProcessFarm(SpawnFolder, ReferenceFolder, Remote, MaxParts, Setting)
-	for i = 1, MaxParts do
+-- // Process Farm
+local function ProcessFarm(SpawnFolder, ReferenceFolder, Remote, Setting)
+	for _, Object in ipairs(SpawnFolder:GetChildren()) do
 		if not AutoFarms[Setting].Active then
 			break
 		end
 
-		local SpawnedObjects = SpawnFolder:GetChildren()
-		local Object = SpawnedObjects[i]
-		local ReferencePart = ReferenceFolder:FindFirstChild("Part" .. i)
+		if Object:IsA("BasePart") or Object:IsA("Model") then
+			local ReferencePart = ReferenceFolder:FindFirstChild(Object.Name)
 
-		if Object and ReferencePart then
-			if Object:IsA("BasePart") or Object:IsA("Model") then
+			if ReferencePart then
 				if Teleport(Object:GetPivot()) then
 					Remote:FireServer(ReferencePart)
 					task.wait(0.2)
@@ -157,7 +156,6 @@ local function RunAutoItems()
 				SpawnFolder,
 				ReferenceFolder,
 				Remotes.CollectItems,
-				7,
 				"AutoItems"
 			)
 		end
@@ -175,7 +173,6 @@ local function RunAutoVariants()
 				SpawnFolder,
 				ReferenceFolder,
 				Remotes.CollectVariants,
-				13,
 				"AutoVariants"
 			)
 		end
@@ -238,13 +235,16 @@ WhiteScreenGui.DisplayOrder = 2
 WhiteScreenGui.Enabled = false
 WhiteScreenGui.Parent = PlayerGui
 
-local WhiteFrame = Instance.new("Frame")
+local WhiteFrame = Instance.new("ImageLabel")
 WhiteFrame.Name = "WhiteFrame"
 WhiteFrame.Size = UDim2.fromScale(1, 1)
 WhiteFrame.Position = UDim2.fromScale(0, 0)
 WhiteFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+WhiteFrame.BackgroundTransparency = 1
 WhiteFrame.BorderSizePixel = 0
 WhiteFrame.ZIndex = 1
+WhiteFrame.ImageColor3 = Color3.fromRGB(50, 50, 50)
+WhiteFrame.Image = "rbxassetid://122719689715910"
 WhiteFrame.Parent = WhiteScreenGui
 
 -- // Pages
