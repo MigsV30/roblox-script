@@ -1,233 +1,111 @@
 
--- // BL: Farm | Optimized Version \\ --
-
--- // Services \\ --
-
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local VirtualInputManager = game:GetService("VirtualInputManager")
 
 local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
 
--- // References \\ --
+-- // Library
+local Library = loadstring(game:HttpGet(
+	"https://raw.githubusercontent.com/MigsV30/roblox-script/refs/heads/BL-Farm-Script/BL-Farm%20UI"
+	))()
 
-local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Window = Library.new({
+	DefaultPageName = "Auto Farm",
+	DefaultPageSubtitle = "Automate your progress!"
+})
 
-local ClaimObbyBonus = Remotes:WaitForChild("ClaimObbyBonus")
-local ItemCollect = Remotes:WaitForChild("CollectCollectableObject")
-local VariantCollect = Remotes:WaitForChild("CollectVariantTokenSpawn")
-
+-- // Folder
 local Systems = workspace:WaitForChild("Systems")
+local RemotesFolder = ReplicatedStorage:WaitForChild("Remotes")
 
-local ObbySystem = Systems:WaitForChild("Obby")
-local ItemSystem = Systems:WaitForChild("CollectableObjects")
-local VariantSystem = Systems:WaitForChild("VariantTokenSpawns")
-
--- // Helpers \\ --
-
-local function GetParts(Folder, Count)
-	local Parts = {}
-
-	for Index = 1, Count do
-		Parts[Index] = Folder:WaitForChild("Part" .. Index)
-	end
-
-	return Parts
-end
-
-local ObbyParts = {
-	Easy = ObbySystem.VictoryParts:WaitForChild("EasyObby"),
-	Medium = ObbySystem.VictoryParts:WaitForChild("MediumObby"),
-	Hard = ObbySystem.VictoryParts:WaitForChild("HardObby"),
+-- // Remotes
+local Remotes = {
+	Obby = RemotesFolder:WaitForChild("ClaimObbyBonus"),
+	TimeReward = RemotesFolder:WaitForChild("ClaimPlaytimeReward"),
+	CollectItems = RemotesFolder:WaitForChild("CollectCollectableObject"),
+	CollectVariants = RemotesFolder:WaitForChild("CollectVariantTokenSpawn")
 }
 
-local ItemParts = GetParts(ItemSystem, 7)
-local VariantParts = GetParts(VariantSystem, 13)
-
-local function MakePositions(Coordinates)
-	local Positions = {}
-
-	for Index, Coordinate in ipairs(Coordinates) do
-		Positions[Index] = {CFrame.new(Coordinate[1], Coordinate[2], Coordinate[3])}
-	end
-
-	return Positions
-end
-
--- // Auto Farm Configuration \\ --
-
+-- // Settings
 local AutoFarms = {
-	Variants = {
-		Name = "Auto Variants",
-		Desc = "Auto Collect Variants",
-		Active = false,
-		Priority = 1,
-		TP_CD = 1.5,
-	},
-
-	Obby = {
-		Name = "Auto Obby",
-		Desc = "Skip Obby Parkour and Claim Reward",
-		Active = false,
-		Priority = 2,
-		Difficulty = {},
-		DifficultyCD = {},
-		TP_CD = 2,
-	},
-
-	Halloween = {
-		Name = "🎃 Auto Halloween 🎃",
-		Desc = "Auto Open Doors without Collecting Candies",
-		Active = false,
-		Priority = 3,
-		TP_CD = 5,
-	},
-
-	Items = {
+	AutoItems = {
 		Name = "Auto Items",
-		Desc = "Auto Collect Items",
+		Desc = "Teleport to the items and collect them!",
 		Active = false,
-		Priority = 4,
-		TP_CD = 1.5,
-	},
-}
-
--- // Positions \\ --
-
-local Positions = {
-	Variants = MakePositions({
-		{-1843, 8, -248},
-		{-1821, 8, 208},
-		{-1833, 8, 269.5},
-		{-1729, 8, 276},
-		{-1824.5, 8, -123.5},
-		{-1936, 8, 17},
-		{-1671.5, 8, 17},
-		{-1777, 8, -176},
-		{-1984, 8, -240},
-		{-1623, 6.5, -250},
-		{-1604, 6.5, 20},
-		{-1610, 6.5, 271.5},
-		{-1980, 6.5, 273.5},
-	}),
-
-	Obby = {
-		Easy = {
-			CFrame.new(-1799, 390, 141),
-			CD = 300,
-		},
-
-		Medium = {
-			CFrame.new(-1913, 368, 12),
-			CD = 600,
-		},
-
-		Hard = {
-			CFrame.new(-1795, 406, -132),
-			CD = 900,
-		},
+		Order = 1
 	},
 
-	Halloween = MakePositions({
-		{-2043, 6.65, -162},
-		{-2042, 6.65, -111},
-		{-2042, 6.65, -61},
-		{-2046, 6.65, 86},
-		{-2044, 6.65, 136},
-		{-2043, 6.65, 188},
-		{-1931, 6.65, 341},
-		{-1879, 6.65, 342},
-		{-1827, 6.65, 343},
-		{-1677, 6.65, 345},
-		{-1625, 6.65, 341},
-		{-1573, 6.65, 341},
-		{-1546, 6.65, 187},
-		{-1547, 6.65, 137},
-		{-1547, 6.65, 86},
-		{-1542, 6.65, -61},
-		{-1546, 6.65, -111},
-		{-1548, 6.65, -163},
-		{-1658, 6.65, -316},
-		{-1710, 6.65, -316},
-		{-1762, 6.65, -316},
-		{-1912, 6.65, -320},
-		{-1964, 6.65, -317},
-		{-2016, 6.65, -316},
-		{-2065, 6.85, 423},
-		{-2013, 6.85, 422},
-		{-1972, 6.85, 422},
-		{-1930, 6.85, 420},
-		{-1885, 6.85, 423},
-		{-1840, 6.85, 422},
-		{-1794, 6.85, 421},
-		{-1742, 6.85, 420},
-		{-1702, 6.85, 423},
-		{-1659, 6.85, 421},
-		{-1615, 6.85, 421},
-		{-1569, 6.85, 423},
-		{-1525, 6.85, 421},
-		{-1474, 6.85, 373},
-		{-1473, 6.85, 328},
-		{-1475, 6.85, 282},
-		{-1474, 6.85, 237},
-		{-1475, 6.85, 191},
-		{-1476, 6.85, 147},
-		{-1478, 6.85, 103},
-		{-1474, 6.85, 58},
-		{-1474, 6.85, 13},
-		{-1476, 6.85, -31},
-		{-1476, 6.85, -76},
-		{-1475, 6.85, -123},
-		{-1472, 6.85, -167},
-	}),
-
-	Items = MakePositions({
-		{-1724, 8, 6.5},
-		{-1858, 8, 265},
-		{-1860, 8, -257},
-		{-1769, 8, -198},
-		{-1866.5, 8, 14.5},
-		{-1743, 8, 274},
-		{-1811.5, 8, 75.5},
-	}),
+	AutoVariants = {
+		Name = "Auto Variants",
+		Desc = "Teleport to the variants and collect them!",
+		Active = false,
+		Order = 2
+	}
 }
 
--- // Day & Night Schedule \\ --
+local AutoObbySettings = {
+	Easy = {
+		Name = "Easy Obby",
+		Desc = "Auto complete the easy obby!",
+		Active = false,
+		Cooldown = 300,
+		Position = Systems:WaitForChild("Obby")
+			:WaitForChild("VictoryParts")
+			:WaitForChild("EasyObby"),
+		Order = 1
+	},
 
-local CYCLE_START_TIMESTAMP = 1787848200
-local DAY_DURATION = 600
-local NIGHT_DURATION = 300
-local CYCLE_DURATION = DAY_DURATION + NIGHT_DURATION
+	Medium = {
+		Name = "Medium Obby",
+		Desc = "Auto complete the medium obby!",
+		Active = false,
+		Cooldown = 600,
+		Position = Systems:WaitForChild("Obby")
+			:WaitForChild("VictoryParts")
+			:WaitForChild("MediumObby"),
+		Order = 2
+	},
 
-local LastNightState = nil
+	Hard = {
+		Name = "Hard Obby",
+		Desc = "Auto complete the hard obby!",
+		Active = false,
+		Cooldown = 900,
+		Position = Systems:WaitForChild("Obby")
+			:WaitForChild("VictoryParts")
+			:WaitForChild("HardObby"),
+		Order = 3
+	}
+}
 
-local function IsNight()
-	local ServerTime = workspace:GetServerTimeNow()
+local Misc = {
+	WhiteScreen = {
+		Name = "White Screen",
+		Desc = "Add a static screen to improve performance!",
+		Active = false,
+		Order = 1
+	},
 
-	local CycleTime =
-		(ServerTime - CYCLE_START_TIMESTAMP) % CYCLE_DURATION
+	ClaimTimeReward = {
+		Name = "Auto Time Rewards",
+		Desc = "Automatically claim your time rewards!",
+		Active = false,
+		Cooldown = 300,
+		Order = 2
+	}
+}
 
-	return CycleTime >= DAY_DURATION
-end
+-- // Cooldowns
+local LastClaim = {
+	Easy = 0,
+	Medium = 0,
+	Hard = 0
+}
 
-local function CheckDayNight()
-	local CurrentNightState = IsNight()
+local LastTimeReward = 0
 
-	if CurrentNightState ~= LastNightState then
-		LastNightState = CurrentNightState
-
-		if CurrentNightState then
-			print("[BL: Farm] 🌙 Ficou de NOITE!")
-		else
-			print("[BL: Farm] ☀️ Ficou de DIA!")
-		end
-	end
-
-	return CurrentNightState
-end
-
--- // Character & Teleport \\ --
-
+-- // Helpers
 local function Teleport(Position)
 	local Character = Player.Character
 
@@ -247,461 +125,196 @@ local function Teleport(Position)
 	return true
 end
 
--- // Feature State \\ --
+local function ProcessFarm(SpawnFolder, ReferenceFolder, Remote, MaxParts, Setting)
+	for i = 1, MaxParts do
+		if not AutoFarms[Setting].Active then
+			break
+		end
 
-local function SetAutoFarm(Name, Enabled)
-	local Config = AutoFarms[Name]
+		local SpawnedObjects = SpawnFolder:GetChildren()
+		local Object = SpawnedObjects[i]
+		local ReferencePart = ReferenceFolder:FindFirstChild("Part" .. i)
 
-	if not Config then
-		return
-	end
-
-	if Enabled and Name == "Variants" then
-		AutoFarms.Items.Active = false
-	elseif Enabled and Name == "Items" then
-		AutoFarms.Variants.Active = false
-	end
-
-	Config.Active = Enabled
-
-	print("[BL: Farm]", Config.Name, Enabled and "ativado" or "desativado")
-end
-
--- // Indices & Cooldowns \\ --
-
-local itemIndex = 1
-local LastObbyTP = 0
-local VariantIndex = 1
-local HalloweenIndex = 1
-
--- // Combined Variant + Halloween \\ --
-
-local CombinedPhase = "Variants"
-local CombinedVariantCount = 0
-local CombinedHalloweenCount = 0
-
-
--- // Auto Obby \\ --
-
-local function AutoObby()
-	local Obby = AutoFarms.Obby
-
-	if not Obby.Active then
-		return false
-	end
-
-	-- Cooldown global entre teleportes
-	local Now = os.clock()
-
-	if Now - LastObbyTP < Obby.TP_CD then
-		return false
-	end
-
-	for Difficulty, Config in pairs(Positions.Obby) do
-		if Obby.Difficulty[Difficulty] then
-			local CooldownEnd = Obby.DifficultyCD[Difficulty]
-
-			-- Cooldown individual da recompensa
-			if not CooldownEnd or os.time() >= CooldownEnd then
-				local VictoryPart = ObbyParts[Difficulty]
-
-				if Teleport(Config[1]) then
-					-- Registra o horário do teleporte
-					LastObbyTP = os.clock()
-
-					print("[BL: Farm] Teleporte realizado | Dificuldade:", Difficulty)
-
-					task.wait(1)
-
-					ClaimObbyBonus:FireServer(VictoryPart)
-
-					print("[BL: Farm] ClaimObbyBonus | Dificuldade:", Difficulty)
-
-					-- Cooldown da recompensa
-					Obby.DifficultyCD[Difficulty] = os.time() + Config.CD
-					return true
+		if Object and ReferencePart then
+			if Object:IsA("BasePart") or Object:IsA("Model") then
+				if Teleport(Object:GetPivot()) then
+					Remote:FireServer(ReferencePart)
+					task.wait(0.2)
 				end
 			end
 		end
 	end
-
-	return false
 end
 
+-- // Auto Items
+local function RunAutoItems()
+	local SpawnFolder = Systems:WaitForChild("ActiveCollectableObjects")
+	local ReferenceFolder = Systems:WaitForChild("CollectableObjects")
 
--- // Auto Items \\ --
-
-local function AutoItems()
-	local Items = AutoFarms.Items
-
-	if not Items.Active or #Positions.Items == 0 then
-		return false
+	while task.wait(0.5) do
+		if AutoFarms.AutoItems.Active then
+			ProcessFarm(
+				SpawnFolder,
+				ReferenceFolder,
+				Remotes.CollectItems,
+				7,
+				"AutoItems"
+			)
+		end
 	end
-
-	local Config = Positions.Items[itemIndex]
-	local ItemPart = ItemParts[itemIndex]
-
-	if not Config or not ItemPart then
-		itemIndex = 1
-		return false
-	end
-
-	if Teleport(Config[1]) then
-		print("[BL: Farm] Teleporte realizado | Item:", itemIndex)
-
-		task.wait(0.5)
-
-		ItemCollect:FireServer(ItemPart)
-
-		print("[BL: Farm] CollectCollectableObject | Item:", itemIndex)
-
-		itemIndex = (itemIndex % #Positions.Items) + 1
-
-		return true
-	end
-
-	return false
 end
 
--- // Auto Variants \\ --
+-- // Auto Variants
+local function RunAutoVariants()
+	local SpawnFolder = Systems:WaitForChild("ActiveVariantTokenSpawns")
+	local ReferenceFolder = Systems:WaitForChild("VariantTokenSpawns")
 
-local function AutoVariants()
-	local Variants = AutoFarms.Variants
-
-	if not Variants.Active then
-		return false
+	while task.wait(0.5) do
+		if AutoFarms.AutoVariants.Active then
+			ProcessFarm(
+				SpawnFolder,
+				ReferenceFolder,
+				Remotes.CollectVariants,
+				13,
+				"AutoVariants"
+			)
+		end
 	end
-
-	local Config = Positions.Variants[VariantIndex]
-	local VariantPart = VariantParts[VariantIndex]
-
-	if not Config or not VariantPart then
-		VariantIndex = 1
-		return false
-	end
-
-	if Teleport(Config[1]) then
-		print("[BL: Farm] Teleport realizado | Variante:", VariantIndex)
-
-		task.wait(0.5)
-
-		VariantCollect:FireServer(VariantPart)
-
-		print("[BL: Farm] CollectVariantTokenSpawn | Variante:", VariantIndex)
-
-		VariantIndex = (VariantIndex % #Positions.Variants) + 1
-
-		return true
-	end
-
-	return false
 end
 
--- // Halloween Interaction \\ --
+-- // Auto Obby
+local function RunAutoObby()
+	while task.wait(0.5) do
+		for Name, Data in pairs(AutoObbySettings) do
+			if Data.Active then
+				local CurrentTime = os.time()
+				local LastTime = LastClaim[Name] or 0
 
-local function PressE()
-	VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+				if CurrentTime - LastTime >= Data.Cooldown then
+					if Teleport(Data.Position:GetPivot()) then
+						task.wait(1)
 
-	task.wait(0.1)
-
-	VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-end
-
-local function AutoHalloween()
-	local Halloween = AutoFarms.Halloween
-
-	if not Halloween.Active then
-		return false
-	end
-
-	-- Não usa Lighting.IsNight nem WeatherService.
-	if not CheckDayNight() then
-		return false
-	end
-
-	local Config = Positions.Halloween[HalloweenIndex]
-
-	if not Config then
-		HalloweenIndex = 1
-		return false
-	end
-
-	if not Teleport(Config[1]) then
-		return false
-	end
-
-	task.wait(0.2)
-
-	-- Evita interagir se o ciclo mudar durante o teleporte.
-	if not CheckDayNight() then
-		return false
-	end
-
-	print("[BL: Farm] Interagindo com porta Halloween | Posição:", HalloweenIndex)
-
-	PressE()
-
-	HalloweenIndex = (HalloweenIndex % #Positions.Halloween) + 1
-
-	return true
-end
-
-
--- // Main Loop \\ --
-
-task.spawn(function()
-	local LastItems = 0
-	local LastVariants = 0
-	local LastHalloween = 0
-
-	while true do
-		CheckDayNight()
-
-		local Now = os.clock()
-		local DidWork = false
-
-		local VariantsActive = AutoFarms.Variants.Active
-		local HalloweenActive = AutoFarms.Halloween.Active
-
-		-- PRIORIDADE ESPECIAL:
-		-- 13 TPs de Variant -> 10 casas de Halloween
-		if VariantsActive and HalloweenActive then
-
-			if CombinedPhase == "Variants" then
-				if Now - LastVariants >= AutoFarms.Variants.TP_CD then
-					if AutoVariants() then
-						LastVariants = os.clock()
-						CombinedVariantCount += 1
-						DidWork = true
-
-						print(
-							"[BL: Farm] Variant:",
-							CombinedVariantCount,
-							"/",
-							#Positions.Variants
-						)
-
-						if CombinedVariantCount >= #Positions.Variants then
-							CombinedVariantCount = 0
-							CombinedPhase = "Halloween"
-
-							print(
-								"[BL: Farm] Todos os Variants concluídos! Iniciando Halloween."
-							)
-						end
-					end
-				end
-
-			elseif CombinedPhase == "Halloween" then
-				if Now - LastHalloween >= AutoFarms.Halloween.TP_CD then
-					if AutoHalloween() then
-						LastHalloween = os.clock()
-						CombinedHalloweenCount += 1
-						DidWork = true
-
-						print(
-							"[BL: Farm] Halloween:",
-							CombinedHalloweenCount,
-							"/10 casas"
-						)
-
-						-- Mantém as interações adicionais do código original.
-						local StartTime = os.clock()
-
-						while os.clock() - StartTime < 3 do
-							if not CheckDayNight() then
-								break
-							end
-
-							PressE()
-							task.wait(0.1)
-						end
-
-						if CombinedHalloweenCount >= 10 then
-							CombinedHalloweenCount = 0
-							CombinedPhase = "Variants"
-
-							print(
-								"[BL: Farm] 10 casas concluídas! Reiniciando Variants."
-							)
+						if Data.Active then
+							Remotes.Obby:FireServer(Data.Position)
+							LastClaim[Name] = os.time()
 						end
 					end
 				end
 			end
+		end
+	end
+end
 
-		else
-			-- // Comportamento normal quando não estão ativos juntos \\ --
+-- // Auto Time Rewards
+local function RunClaimTimeReward()
+	while task.wait(0.5) do
+		local Data = Misc.ClaimTimeReward
 
-			if VariantsActive
-				and Now - LastVariants >= AutoFarms.Variants.TP_CD then
+		if Data.Active then
+			local CurrentTime = os.time()
 
-				if AutoVariants() then
-					LastVariants = os.clock()
-					DidWork = true
-				end
-			end
-
-			-- PRIORIDADE 2: OBBY
-			if not DidWork and AutoFarms.Obby.Active then
-				if AutoObby() then
-					DidWork = true
-				end
-			end
-
-			-- PRIORIDADE 3: HALLOWEEN
-			if not DidWork
-				and HalloweenActive
-				and Now - LastHalloween >= AutoFarms.Halloween.TP_CD then
-
-				if AutoHalloween() then
-					LastHalloween = os.clock()
-
-					local StartTime = os.clock()
-
-					while os.clock() - StartTime < 3 do
-						if not CheckDayNight() then
-							break
-						end
-
-						PressE()
-						task.wait(0.1)
+			if CurrentTime - LastTimeReward >= Data.Cooldown then
+				for i = 1, 12 do
+					if not Data.Active then
+						break
 					end
 
-					DidWork = true
+					Remotes.TimeReward:FireServer(i)
+					task.wait(0.2)
 				end
-			end
 
-			-- PRIORIDADE 4: ITEMS
-			if not DidWork
-				and AutoFarms.Items.Active
-				and Now - LastItems >= AutoFarms.Items.TP_CD then
-
-				if AutoItems() then
-					LastItems = os.clock()
-					DidWork = true
-				end
+				LastTimeReward = os.time()
 			end
 		end
-
-		task.wait(0.1)
 	end
-end)
+end
 
--- // Load UI Library \\ --
+-- // White Screen
+local WhiteScreenGui = Instance.new("ScreenGui")
+WhiteScreenGui.Name = "BLFarmWhiteScreen"
+WhiteScreenGui.ResetOnSpawn = false
+WhiteScreenGui.IgnoreGuiInset = true
+WhiteScreenGui.DisplayOrder = 2
+WhiteScreenGui.Enabled = false
+WhiteScreenGui.Parent = PlayerGui
 
-local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/MigsV30/roblox-script/refs/heads/BL-Farm-Script/BL-Farm%20UI"))()
+local WhiteFrame = Instance.new("Frame")
+WhiteFrame.Name = "WhiteFrame"
+WhiteFrame.Size = UDim2.fromScale(1, 1)
+WhiteFrame.Position = UDim2.fromScale(0, 0)
+WhiteFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+WhiteFrame.BorderSizePixel = 0
+WhiteFrame.ZIndex = 1
+WhiteFrame.Parent = WhiteScreenGui
 
-UI:SetTitle("BL: Farm")
-UI:SetSubtitle("GrindX Scripts")
-UI:ShowSelectionBar(false)
+-- // Pages
+local FarmPage = Window.DefaultPage
+local ObbyPage = Window:CreatePage("Obby", "Automatically complete obbies!")
+local MiscPage = Window:CreatePage("Misc", "Additional features!")
 
--- // UI References \\ --
+-- // Auto Farm Toggles
+FarmPage:AddToggle({
+	Name = "AutoItems",
+	Title = AutoFarms.AutoItems.Name,
+	Description = AutoFarms.AutoItems.Desc,
+	Order = AutoFarms.AutoItems.Order,
 
-local FeatureButtons = {}
-local DifficultyButtons = {}
+	Callback = function(Value)
+		AutoFarms.AutoItems.Active = Value
+	end
+})
 
--- // Synchronize Features \\ --
+FarmPage:AddToggle({
+	Name = "AutoVariants",
+	Title = AutoFarms.AutoVariants.Name,
+	Description = AutoFarms.AutoVariants.Desc,
+	Order = AutoFarms.AutoVariants.Order,
 
-local function UpdateFeature(Name, Enabled)
-	SetAutoFarm(Name, Enabled)
+	Callback = function(Value)
+		AutoFarms.AutoVariants.Active = Value
+	end
+})
 
-	if Name == "Variants" and Enabled then
-		if FeatureButtons.Items then
-			FeatureButtons.Items.SetEnabled(false)
+-- // Obby Toggles
+for Name, Data in pairs(AutoObbySettings) do
+	ObbyPage:AddToggle({
+		Name = Name,
+		Title = Data.Name,
+		Description = Data.Desc,
+		Order = Data.Order,
+
+		Callback = function(Value)
+			Data.Active = Value
 		end
-	elseif Name == "Items" and Enabled then
-		if FeatureButtons.Variants then
-			FeatureButtons.Variants.SetEnabled(false)
-		end
-	end
+	})
 end
 
--- // Auto Variants Button \\ --
+-- // Misc Toggles
+MiscPage:AddToggle({
+	Name = "WhiteScreen",
+	Title = Misc.WhiteScreen.Name,
+	Description = Misc.WhiteScreen.Desc,
+	Order = Misc.WhiteScreen.Order,
 
-FeatureButtons.Variants = UI:CreateContainerItem(
-	AutoFarms.Variants.Name,
-	AutoFarms.Variants.Desc,
-	false,
-	nil,
-	function(Enabled)
-		UpdateFeature("Variants", Enabled)
+	Callback = function(Value)
+		Misc.WhiteScreen.Active = Value
+		WhiteScreenGui.Enabled = Value
 	end
-)
+})
 
--- // Auto Obby Button \\ --
+MiscPage:AddToggle({
+	Name = "ClaimTimeReward",
+	Title = Misc.ClaimTimeReward.Name,
+	Description = Misc.ClaimTimeReward.Desc,
+	Order = Misc.ClaimTimeReward.Order,
 
-FeatureButtons.Obby = UI:CreateContainerItem(
-	AutoFarms.Obby.Name,
-	AutoFarms.Obby.Desc,
-	true,
-	"Select Difficulty",
-	function(Enabled)
-		UpdateFeature("Obby", Enabled)
-	end,
-	function()
-		UI:ShowSelectionBar(not UI.SelectScroll.Visible)
+	Callback = function(Value)
+		Misc.ClaimTimeReward.Active = Value
 	end
-)
+})
 
--- // Auto Halloween Button \\ --
-
-FeatureButtons.Halloween = UI:CreateContainerItem(
-	AutoFarms.Halloween.Name,
-	AutoFarms.Halloween.Desc,
-	false,
-	nil,
-	function(Enabled)
-		UpdateFeature("Halloween", Enabled)
-	end
-)
-
--- // Auto Items Button \\ --
-
-FeatureButtons.Items = UI:CreateContainerItem(
-	AutoFarms.Items.Name,
-	AutoFarms.Items.Desc,
-	false,
-	nil,
-	function(Enabled)
-		UpdateFeature("Items", Enabled)
-	end
-)
-
--- // Obby Difficulty Selectors \\ --
-
-local Difficulties = {
-	{Name = "Easy", Color = "Green"},
-	{Name = "Medium", Color = "Orange"},
-	{Name = "Hard", Color = "Red"},
-}
-
-for _, DifficultyConfig in ipairs(Difficulties) do
-	local DifficultyName = DifficultyConfig.Name
-
-	AutoFarms.Obby.Difficulty[DifficultyName] = false
-
-	DifficultyButtons[DifficultyName] = UI:CreateSelectButton(
-		DifficultyName,
-		DifficultyConfig.Color,
-		function(IsSelected)
-			AutoFarms.Obby.Difficulty[DifficultyName] = IsSelected
-
-			if not IsSelected then
-				AutoFarms.Obby.DifficultyCD[DifficultyName] = nil
-			end
-
-			print("[BL: Farm] Obby", DifficultyName, IsSelected and "ativado" or "desativado")
-		end)
-end
-
--- // Initial UI State \\ --
-
-for Name, Button in pairs(FeatureButtons) do
-	Button.SetEnabled(AutoFarms[Name].Active)
-end
-
-for DifficultyName, Button in pairs(DifficultyButtons) do
-	Button.SetSelected(false)
-end
-
-UI:ShowSelectionBar(false)
+-- // Start Systems
+task.spawn(RunAutoItems)
+task.spawn(RunAutoVariants)
+task.spawn(RunAutoObby)
+task.spawn(RunClaimTimeReward)
