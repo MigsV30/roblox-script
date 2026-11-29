@@ -1,0 +1,637 @@
+-- // Services
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+-- // Library
+local Library = loadstring(game:HttpGet(
+	"https://raw.githubusercontent.com/MigsV30/roblox-script/refs/heads/BL-Farm-Script/BL-Farm%20UI"
+))()
+
+local Window = Library.new({
+	DefaultPageName = "Auto Farm",
+	DefaultPageSubtitle = "Automate your progress!"
+})
+
+-- // Folders
+local Effects = workspace:WaitForChild("Effects")
+local Systems = workspace:WaitForChild("Systems")
+local RemotesFolder = ReplicatedStorage:WaitForChild("Remotes")
+
+-- // Remotes
+local Remotes = {
+	Obby = RemotesFolder:WaitForChild("ClaimObbyBonus"),
+	CollectTurkey = RemotesFolder:WaitForChild("ClaimTurkeyLeg"),
+	TimeReward = RemotesFolder:WaitForChild("ClaimPlaytimeReward"),
+	CollectItems = RemotesFolder:WaitForChild("CollectCollectableObject"),
+	CollectVariants = RemotesFolder:WaitForChild("CollectVariantTokenSpawn")
+}
+
+-- // Configuration
+local CONFIG = {
+	FarmScanInterval = 0.5,
+	FarmRetryDelay = 1.5,
+	FarmRemoteDelay = 0.2,
+
+	TurkeyScanInterval = 0.25,
+	TurkeyRetryDelay = 1,
+	TurkeySpawnDelay = 2,
+	TurkeyKeyPresses = 5,
+	TurkeyKeyDownTime = 0.15,
+	TurkeyKeyInterval = 0.25,
+
+	ObbyScanInterval = 0.5,
+	ObbyWaitBeforeClaim = 1,
+
+	TimeRewardScanInterval = 0.5,
+	TimeRewardRequestDelay = 0.2
+}
+
+-- // Settings
+local AutoFarms = {
+	AutoItems = {
+		Name = "Auto Items",
+		Desc = "Teleport to the items and collect them!",
+		Active = false,
+		Order = 1
+	},
+
+	AutoVariants = {
+		Name = "Auto Variants",
+		Desc = "Teleport to the variants and collect them!",
+		Active = false,
+		Order = 2
+	}
+}
+
+local ObbyFolder = Systems:WaitForChild("Obby")
+local VictoryParts = ObbyFolder:WaitForChild("VictoryParts")
+
+local AutoObbySettings = {
+	Easy = {
+		Name = "Easy Obby",
+		Desc = "Auto complete the easy obby!",
+		Active = false,
+		Cooldown = 300,
+		Position = VictoryParts:WaitForChild("EasyObby"),
+		Order = 1
+	},
+
+	Medium = {
+		Name = "Medium Obby",
+		Desc = "Auto complete the medium obby!",
+		Active = false,
+		Cooldown = 600,
+		Position = VictoryParts:WaitForChild("MediumObby"),
+		Order = 2
+	},
+
+	Hard = {
+		Name = "Hard Obby",
+		Desc = "Auto complete the hard obby!",
+		Active = false,
+		Cooldown = 900,
+		Position = VictoryParts:WaitForChild("HardObby"),
+		Order = 3
+	}
+}
+
+local Event = {
+	Name = "Auto Turkey Leg",
+	Desc = "Automatically collect your turkey legs!",
+	Active = false,
+	Order = 1
+}
+
+local Misc = {
+	WhiteScreen = {
+		Name = "White Screen",
+		Desc = "Add a static screen to improve performance!",
+		Active = false,
+		Order = 1
+	},
+
+	ClaimTimeReward = {
+		Name = "Auto Time Rewards",
+		Desc = "Automatically claim your time rewards!",
+		Active = false,
+		Cooldown = 300,
+		Order = 2
+	}
+}
+
+-- // Runtime State
+local LastObbyAttempt = {
+	Easy = 0,
+	Medium = 0,
+	Hard = 0
+}
+
+local ObbyBusy = {}
+local LastTimeRewardAttempt = 0
+local ObbyTimerLabels = {}
+
+-- // Helpers
+local function IsValidWorldObject(Object)
+	return Object
+		and Object.Parent ~= nil
+		and (Object:IsA("BasePart") or Object:IsA("Model"))
+end
+
+local function IsAlive()
+	local Character = Player.Character
+	if not Character then
+		return false
+	end
+
+	local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+	local RootPart = Character:FindFirstChild("HumanoidRootPart")
+
+	return Humanoid ~= nil
+		and RootPart ~= nil
+		and Humanoid.Health > 0
+end
+
+local function Teleport(Position)
+	local Character = Player.Character
+	if not Character or not IsAlive() then
+		return false
+	end
+
+	local TargetCFrame
+
+	if typeof(Position) == "CFrame" then
+		TargetCFrame = Position
+	elseif typeof(Position) == "Instance" and IsValidWorldObject(Position) then
+		TargetCFrame = Position:GetPivot()
+	else
+		return false
+	end
+
+	Character:PivotTo(TargetCFrame + Vector3.new(0, 3, 0))
+	return true
+end
+
+local function FindActiveFolder(FolderName)
+	local Folder = Systems:FindFirstChild(FolderName)
+
+	if Folder and #Folder:GetChildren() > 0 then
+		return Folder
+	end
+
+	return nil
+end
+
+local function FindClosestReference(Object, ReferenceFolder)
+	if not IsValidWorldObject(Object) or not ReferenceFolder then
+		return nil
+	end
+
+	local ObjectPosition = Object:GetPivot().Position
+	local ClosestReference = nil
+	local ClosestDistance = math.huge
+
+	for _, Reference in ipairs(ReferenceFolder:GetChildren()) do
+		if Reference:IsA("BasePart") then
+			local Distance = (Reference.Position - ObjectPosition).Magnitude
+
+			if Distance < ClosestDistance then
+				ClosestDistance = Distance
+				ClosestReference = Reference
+			end
+		end
+	end
+
+	return ClosestReference
+end
+
+local function IsInsideFolder(Object, Folder)
+	return Object ~= nil
+		and Folder ~= nil
+		and Object:IsDescendantOf(Folder)
+end
+
+-- // Shared Farm Processor
+-- Items and Variants use the same processing logic.
+local function RunFarm(SettingName, SpawnFolderGetter, ReferenceFolder, Remote)
+	local NextAttempt = setmetatable({}, { __mode = "k" })
+	local Processing = setmetatable({}, { __mode = "k" })
+
+	while task.wait(CONFIG.FarmScanInterval) do
+		local Setting = AutoFarms[SettingName]
+		if not Setting or not Setting.Active then
+			continue
+		end
+
+		local SpawnFolder = SpawnFolderGetter()
+		if not SpawnFolder then
+			continue
+		end
+
+		for _, Object in ipairs(SpawnFolder:GetChildren()) do
+			if not Setting.Active then
+				break
+			end
+
+			if IsValidWorldObject(Object)
+				and not Processing[Object]
+				and os.clock() >= (NextAttempt[Object] or 0) then
+
+				Processing[Object] = true
+
+				local Reference = FindClosestReference(Object, ReferenceFolder)
+
+				if Reference and IsInsideFolder(Object, SpawnFolder) and Teleport(Object) then
+					Remote:FireServer(Reference)
+					task.wait(CONFIG.FarmRemoteDelay)
+				end
+
+				Processing[Object] = nil
+				NextAttempt[Object] = os.clock() + CONFIG.FarmRetryDelay
+			end
+		end
+	end
+end
+
+-- // Auto Items
+local function RunAutoItems()
+	local ReferenceFolder = Systems:WaitForChild("CollectableObjects")
+
+	RunFarm(
+		"AutoItems",
+		function()
+			return FindActiveFolder("ActiveCollectableObjects")
+		end,
+		ReferenceFolder,
+		Remotes.CollectItems
+	)
+end
+
+-- // Auto Variants
+local function RunAutoVariants()
+	local SpawnFolder = Systems:WaitForChild("ActiveVariantTokenSpawns")
+	local ReferenceFolder = Systems:WaitForChild("VariantTokenSpawns")
+
+	RunFarm(
+		"AutoVariants",
+		function()
+			return SpawnFolder
+		end,
+		ReferenceFolder,
+		Remotes.CollectVariants
+	)
+end
+
+-- // Format Timer
+local function FormatTime(Seconds)
+	Seconds = math.max(0, math.floor(Seconds))
+
+	local Minutes = math.floor(Seconds / 60)
+	local RemainingSeconds = Seconds % 60
+
+	return string.format("%02d:%02d", Minutes, RemainingSeconds)
+end
+
+-- // Setup Obby Timer
+local function SetupObbyTimer(Name)
+	local Card = Window:GetGui():FindFirstChild(Name, true)
+
+	if not Card then
+		warn("Obby card not found:", Name)
+		return
+	end
+
+	local OriginalTimer = Card:FindFirstChild("Timer")
+
+	if not OriginalTimer or not OriginalTimer:IsA("TextLabel") then
+		warn("Original timer not found:", Name)
+		return
+	end
+
+	OriginalTimer.TextTransparency = 1
+
+	local TimerLabel = Instance.new("TextLabel")
+	TimerLabel.Name = "CooldownTimer"
+	TimerLabel.AnchorPoint = OriginalTimer.AnchorPoint
+	TimerLabel.BackgroundTransparency = 1
+	TimerLabel.Position = OriginalTimer.Position
+	TimerLabel.Size = OriginalTimer.Size
+	TimerLabel.FontFace = OriginalTimer.FontFace
+	TimerLabel.Text = "00:00"
+	TimerLabel.TextColor3 = OriginalTimer.TextColor3
+	TimerLabel.TextScaled = true
+	TimerLabel.TextStrokeTransparency = 0
+	TimerLabel.TextWrapped = true
+	TimerLabel.TextXAlignment = OriginalTimer.TextXAlignment
+	TimerLabel.TextYAlignment = OriginalTimer.TextYAlignment
+	TimerLabel.ZIndex = OriginalTimer.ZIndex + 1
+	TimerLabel.Parent = Card
+
+	ObbyTimerLabels[Name] = TimerLabel
+end
+
+-- // Update Obby Timers
+local function RunObbyTimers()
+	while task.wait(0.25) do
+		for Name, Data in pairs(AutoObbySettings) do
+			local TimerLabel = ObbyTimerLabels[Name]
+
+			if TimerLabel and TimerLabel.Parent then
+				local Elapsed = os.time() - LastObbyAttempt[Name]
+				local Remaining = math.max(0, Data.Cooldown - Elapsed)
+
+				TimerLabel.Text = FormatTime(Remaining)
+			end
+		end
+	end
+end
+
+-- // Auto Obby
+local function RunAutoObby()
+	while task.wait(CONFIG.ObbyScanInterval) do
+		for Name, Data in pairs(AutoObbySettings) do
+			if Data.Active and not ObbyBusy[Name] then
+				local Now = os.time()
+				local LastAttempt = LastObbyAttempt[Name] or 0
+
+				if Now - LastAttempt >= Data.Cooldown then
+					ObbyBusy[Name] = true
+
+					if Teleport(Data.Position) then
+						task.wait(CONFIG.ObbyWaitBeforeClaim)
+
+						if Data.Active then
+							-- The RemoteEvent does not provide confirmation here.
+							-- This timestamp is the last client-side attempt, not proof of success.
+							Remotes.Obby:FireServer(Data.Position)
+							LastObbyAttempt[Name] = os.time()
+						end
+					end
+
+					ObbyBusy[Name] = nil
+				end
+			end
+		end
+	end
+end
+
+-- // Auto Turkey
+local function RunAutoTurkey()
+	local ReferenceFolder = workspace:WaitForChild("Thanksgiving_2026"):WaitForChild("TurkeySpawns")
+
+	local Queue = {}
+	local Queued = setmetatable({}, { __mode = "k" })
+	local Processing = setmetatable({}, { __mode = "k" })
+	local NextAttempt = setmetatable({}, { __mode = "k" })
+
+	local function IsTurkeyValid(Object)
+		return IsValidWorldObject(Object)
+			and Object.Name == "FallingLeg"
+			and IsInsideFolder(Object, Effects)
+	end
+
+	local function PressCollectKey()
+		VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+		task.wait(CONFIG.TurkeyKeyDownTime)
+		VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+		task.wait(CONFIG.TurkeyKeyInterval)
+	end
+
+	local function ProcessTurkey(Object)
+		task.wait(CONFIG.TurkeySpawnDelay)
+
+		if not Event.Active or not IsTurkeyValid(Object) then
+			return
+		end
+
+		-- Find the reference as late as possible, after the spawn wait.
+		local Reference = FindClosestReference(Object, ReferenceFolder)
+		if not Reference then
+			return
+		end
+
+		if not Teleport(Object) then
+			return
+		end
+
+		for _ = 1, CONFIG.TurkeyKeyPresses do
+			if not Event.Active or not IsTurkeyValid(Object) then
+				break
+			end
+
+			PressCollectKey()
+		end
+	end
+
+	-- One worker owns all character teleports.
+	task.spawn(function()
+		while true do
+			if not Event.Active then
+				task.wait(0.1)
+				continue
+			end
+
+			local Object = table.remove(Queue, 1)
+
+			if not Object then
+				task.wait(0.05)
+				continue
+			end
+
+			Queued[Object] = nil
+
+			if IsTurkeyValid(Object) and not Processing[Object] then
+				Processing[Object] = true
+
+				local Success, ErrorMessage = pcall(ProcessTurkey, Object)
+
+				if not Success then
+					warn("[Auto Turkey] Error:", ErrorMessage)
+				end
+
+				Processing[Object] = nil
+
+				if IsTurkeyValid(Object) then
+					NextAttempt[Object] = os.clock() + CONFIG.TurkeyRetryDelay
+				else
+					NextAttempt[Object] = nil
+				end
+			end
+		end
+	end)
+
+	-- Detection stays responsive while the worker handles one Turkey at a time.
+	while task.wait(CONFIG.TurkeyScanInterval) do
+		if not Event.Active then
+			table.clear(Queue)
+			continue
+		end
+
+		for _, Object in ipairs(Effects:GetDescendants()) do
+			if Object.Name == "FallingLeg"
+				and (Object:IsA("BasePart") or Object:IsA("Model"))
+				and not Queued[Object]
+				and not Processing[Object]
+				and os.clock() >= (NextAttempt[Object] or 0) then
+
+				Queued[Object] = true
+				table.insert(Queue, Object)
+			end
+		end
+
+		-- Clear retry records for objects that no longer exist in Effects.
+		for Object in pairs(NextAttempt) do
+			if not IsTurkeyValid(Object) then
+				NextAttempt[Object] = nil
+				Queued[Object] = nil
+			end
+		end
+	end
+end
+
+-- // Auto Time Rewards
+local function RunClaimTimeReward()
+	while task.wait(CONFIG.TimeRewardScanInterval) do
+		local Data = Misc.ClaimTimeReward
+
+		if not Data.Active then
+			continue
+		end
+
+		local CurrentTime = os.time()
+
+		if CurrentTime - LastTimeRewardAttempt >= Data.Cooldown then
+			local Completed = true
+
+			for RewardIndex = 1, 12 do
+				if not Data.Active then
+					Completed = false
+					break
+				end
+
+				Remotes.TimeReward:FireServer(RewardIndex)
+				task.wait(CONFIG.TimeRewardRequestDelay)
+			end
+
+			if Completed then
+				-- Client-side attempt timestamp; the RemoteEvent gives no success result.
+				LastTimeRewardAttempt = os.time()
+			end
+		end
+	end
+end
+
+-- // White Screen
+local WhiteScreenGui = Instance.new("ScreenGui")
+WhiteScreenGui.Name = "BLFarmWhiteScreen"
+WhiteScreenGui.ResetOnSpawn = false
+WhiteScreenGui.IgnoreGuiInset = true
+WhiteScreenGui.DisplayOrder = 2
+WhiteScreenGui.Enabled = false
+WhiteScreenGui.Parent = PlayerGui
+
+local WhiteFrame = Instance.new("ImageLabel")
+WhiteFrame.Name = "WhiteFrame"
+WhiteFrame.Size = UDim2.fromScale(1, 1)
+WhiteFrame.Position = UDim2.fromScale(0, 0)
+WhiteFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+WhiteFrame.BackgroundTransparency = 1
+WhiteFrame.BorderSizePixel = 0
+WhiteFrame.ZIndex = 1
+WhiteFrame.ImageColor3 = Color3.fromRGB(50, 50, 50)
+WhiteFrame.Image = "rbxassetid://122719689715910"
+WhiteFrame.Parent = WhiteScreenGui
+
+-- // Pages
+local FarmPage = Window.DefaultPage
+local ObbyPage = Window:CreatePage("Obby", "Automatically complete obbies!")
+local EventPage = Window:CreatePage("Thanksgiving", "Automatically collect event rewards!")
+local MiscPage = Window:CreatePage("Misc", "Additional features!")
+
+-- // Auto Farm Toggles
+FarmPage:AddToggle({
+	Name = "AutoItems",
+	Title = AutoFarms.AutoItems.Name,
+	Description = AutoFarms.AutoItems.Desc,
+	Order = AutoFarms.AutoItems.Order,
+
+	Callback = function(Value)
+		AutoFarms.AutoItems.Active = Value
+	end
+})
+
+FarmPage:AddToggle({
+	Name = "AutoVariants",
+	Title = AutoFarms.AutoVariants.Name,
+	Description = AutoFarms.AutoVariants.Desc,
+	Order = AutoFarms.AutoVariants.Order,
+
+	Callback = function(Value)
+		AutoFarms.AutoVariants.Active = Value
+	end
+})
+
+-- // Obby Toggles
+for Name, Data in pairs(AutoObbySettings) do
+	ObbyPage:AddToggle({
+		Name = Name,
+		Title = Data.Name,
+		Description = Data.Desc,
+		Order = Data.Order,
+		Timer = true,
+		TimerText = "00:00",
+
+		Callback = function(Value)
+			Data.Active = Value
+		end
+	})
+
+	SetupObbyTimer(Name)
+end
+
+-- // Auto Turkey Toggle
+EventPage:AddToggle({
+	Name = "AutoTurkey",
+	Title = Event.Name,
+	Description = Event.Desc,
+	Order = Event.Order,
+
+	Callback = function(Value)
+		Event.Active = Value
+	end
+})
+
+-- // Misc Toggles
+MiscPage:AddToggle({
+	Name = "WhiteScreen",
+	Title = Misc.WhiteScreen.Name,
+	Description = Misc.WhiteScreen.Desc,
+	Order = Misc.WhiteScreen.Order,
+
+	Callback = function(Value)
+		Misc.WhiteScreen.Active = Value
+		WhiteScreenGui.Enabled = Value
+	end
+})
+
+MiscPage:AddToggle({
+	Name = "ClaimTimeReward",
+	Title = Misc.ClaimTimeReward.Name,
+	Description = Misc.ClaimTimeReward.Desc,
+	Order = Misc.ClaimTimeReward.Order,
+
+	Callback = function(Value)
+		Misc.ClaimTimeReward.Active = Value
+	end
+})
+
+-- // Start Systems
+task.spawn(RunAutoItems)
+task.spawn(RunAutoVariants)
+task.spawn(RunAutoObby)
+task.spawn(RunObbyTimers)
+task.spawn(RunAutoTurkey)
+task.spawn(RunClaimTimeReward)
