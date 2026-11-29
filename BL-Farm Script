@@ -26,6 +26,7 @@ local Remotes = {
 	Obby = RemotesFolder:WaitForChild("ClaimObbyBonus"),
 	CollectTurkey = RemotesFolder:WaitForChild("ClaimTurkeyLeg"),
 	TimeReward = RemotesFolder:WaitForChild("ClaimPlaytimeReward"),
+	BallPurchase = RemotesFolder:WaitForChild("BallSkinPurchaseCash"),
 	CollectItems = RemotesFolder:WaitForChild("CollectCollectableObject"),
 	CollectVariants = RemotesFolder:WaitForChild("CollectVariantTokenSpawn")
 }
@@ -87,6 +88,33 @@ local Event = {
 	Desc = "Automatically collect your turkey legs!",
 	Active = false,
 	Order = 1
+}
+
+local BallShop = {
+	King = {
+		Name = "King Ball";
+		Desc = "Auto buy the King Ball Shop!";
+		Active = false;
+		Order = 1
+	};
+	Panther = {
+		Name = "Panther Ball";
+		Desc = "Auto buy the Panther Ball Shop!";
+		Active = false;
+		Order = 2
+	};
+	Meta = {
+		Name = "Meta Ball";
+		Desc = "Auto buy the Meta Ball Shop!";
+		Active = false;
+		Order = 3
+	};
+	Emperor = {
+		Name = "Emperor Ball";
+		Desc = "Auto buy the Emperor Ball Shop!";
+		Active = false;
+		Order = 4
+	};
 }
 
 local Misc = {
@@ -396,6 +424,18 @@ local function RunClaimTimeReward()
 	end
 end
 
+-- // Auto Purchase Function
+local function RunAutoPurchase()
+	while task.wait(0.5) do
+		for Name, Data in pairs(AutoPurchaseBalls) do
+			if Data.Active then
+				Remotes.BallPurchase:FireServer(Name)
+				task.wait(0.2)
+			end
+		end
+	end
+end
+
 -- // White Screen
 local WhiteScreenGui = Instance.new("ScreenGui")
 WhiteScreenGui.Name = "BLFarmWhiteScreen"
@@ -476,6 +516,22 @@ EventPage:AddToggle({
 	end
 })
 
+--// Ball Shop
+local BallPage = Window:CreatePage("Ball Shop", "Automatically purchase balls!")
+
+for Name, Data in pairs(BallShop) do
+	BallPage:AddToggle({
+		Name = Name,
+		Title = Data.Name,
+		Description = "Automatically purchase " .. Data.Name,
+		Order = Data.Order,
+
+		Callback = function(Value)
+			Data.Active = Value
+		end
+	})
+end
+
 -- // Misc Toggles
 MiscPage:AddToggle({
 	Name = "WhiteScreen",
@@ -507,3 +563,4 @@ task.spawn(RunAutoObby)
 task.spawn(RunObbyTimers)
 task.spawn(RunAutoTurkey)
 task.spawn(RunClaimTimeReward)
+task.spawn(RunAutoPurchase)
