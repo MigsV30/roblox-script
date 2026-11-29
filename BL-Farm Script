@@ -1,6 +1,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VirtualInputManager = game:GetService("VirtualInputManager")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
@@ -325,7 +326,7 @@ local function RunAutoTurkey()
 				if FallingLeg:IsA("BasePart") or FallingLeg:IsA("Model") then
 					local Reference = FindClosestReference(FallingLeg, ReferenceFolder)
 					if Reference then
-						task.wait(1)
+						task.wait(2)
 
 						if not Event.Active or not FallingLeg.Parent then
 							continue
@@ -334,13 +335,21 @@ local function RunAutoTurkey()
 						if Teleport(FallingLeg:GetPivot()) then
 							LastFallingLeg = FallingLeg
 
-							local Index = tonumber(Reference.Name:match("%d+"))
-							if Index then
-								Remotes.CollectTurkey:FireServer(Index)
+							-- // Simulate E multiple times
+							for i = 1, 5 do
+								if not Event.Active or not FallingLeg.Parent then
+									break
+								end
+
+								VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+								task.wait(0.15)
+								VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+								task.wait(0.25)
 							end
 						end
 					end
 				end
+
 			elseif not FallingLeg then
 				LastFallingLeg = nil
 			end
