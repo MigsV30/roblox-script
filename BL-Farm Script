@@ -317,44 +317,57 @@ end
 local function RunAutoTurkey()
 	local ReferenceFolder = workspace:WaitForChild("Thanksgiving_2026"):WaitForChild("TurkeySpawns")
 
-	local LastFallingLeg = nil
+	local ProcessedTurkeys = {}
 
 	while task.wait(0.25) do
-		if Event.Active then
-			local FallingLeg = Effects:FindFirstChild("FallingLeg", true)
-			if FallingLeg and FallingLeg ~= LastFallingLeg then
-				if FallingLeg:IsA("BasePart") or FallingLeg:IsA("Model") then
-					local Reference = FindClosestReference(FallingLeg, ReferenceFolder)
+		if not Event.Active then
+			table.clear(ProcessedTurkeys)
+			continue
+		end
+
+		local CurrentTurkeys = {}
+
+		for _, Object in ipairs(Effects:GetDescendants()) do
+			if Object.Name == "FallingLeg"
+				and (Object:IsA("BasePart") or Object:IsA("Model")) then
+
+				CurrentTurkeys[Object] = true
+
+				if not ProcessedTurkeys[Object] then
+					local Reference = FindClosestReference(Object, ReferenceFolder)
 					if Reference then
+						ProcessedTurkeys[Object] = true
+
 						task.wait(2)
 
-						if not Event.Active or not FallingLeg.Parent then
+						if not Event.Active or not Object.Parent then
 							continue
 						end
 
-						if Teleport(FallingLeg:GetPivot()) then
-							LastFallingLeg = FallingLeg
-
-							-- // Simulate E multiple times
+						if Teleport(Object) then
 							for i = 1, 5 do
-								if not Event.Active or not FallingLeg.Parent then
+								if not Event.Active or not Object.Parent then
 									break
 								end
 
-								VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+								VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false,game)
+
 								task.wait(0.15)
+
 								VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+
 								task.wait(0.25)
 							end
 						end
 					end
 				end
-
-			elseif not FallingLeg then
-				LastFallingLeg = nil
 			end
-		else
-			LastFallingLeg = nil
+		end
+
+		for Object in pairs(ProcessedTurkeys) do
+			if not CurrentTurkeys[Object] then
+				ProcessedTurkeys[Object] = nil
+			end
 		end
 	end
 end
