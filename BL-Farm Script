@@ -427,7 +427,7 @@ end
 -- // Auto Purchase Function
 local function RunAutoPurchase()
 	while task.wait(0.5) do
-		for Name, Data in pairs(AutoPurchaseBalls) do
+		for Name, Data in pairs(BallShop) do
 			if Data.Active then
 				Remotes.BallPurchase:FireServer(Name)
 				task.wait(0.2)
