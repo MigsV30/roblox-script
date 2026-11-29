@@ -314,28 +314,33 @@ end
 
 -- // Auto Turkey
 local function RunAutoTurkey()
+	local ReferenceFolder = workspace:WaitForChild("Thanksgiving_2026"):WaitForChild("TurkeySpawns")
+
 	local LastFallingLeg = nil
 
 	while task.wait(0.25) do
 		if Event.Active then
 			local FallingLeg = Effects:FindFirstChild("FallingLeg", true)
-
 			if FallingLeg and FallingLeg ~= LastFallingLeg then
 				if FallingLeg:IsA("BasePart") or FallingLeg:IsA("Model") then
-					if Teleport(FallingLeg) then
-						LastFallingLeg = FallingLeg
+					local Reference = FindClosestReference(FallingLeg, ReferenceFolder)
+					if Reference then
+						task.wait(1)
 
-						for i = 0, 43 do
-							if not Event.Active or not FallingLeg.Parent then
-								break
+						if not Event.Active or not FallingLeg.Parent then
+							continue
+						end
+
+						if Teleport(FallingLeg:GetPivot()) then
+							LastFallingLeg = FallingLeg
+
+							local Index = tonumber(Reference.Name:match("%d+"))
+							if Index then
+								Remotes.CollectTurkey:FireServer(Index)
 							end
-
-							Remotes.CollectTurkey:FireServer(i)
-							task.wait(0.1)
 						end
 					end
 				end
-
 			elseif not FallingLeg then
 				LastFallingLeg = nil
 			end
