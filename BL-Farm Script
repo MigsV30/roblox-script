@@ -1,4 +1,3 @@
-
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local VirtualInputManager = game:GetService("VirtualInputManager")
@@ -9,7 +8,7 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 -- // Library
 local Library = loadstring(game:HttpGet(
 	"https://raw.githubusercontent.com/MigsV30/roblox-script/refs/heads/BL-Farm-Script/BL-Farm%20UI"
-))()
+	))()
 
 local Window = Library.new({
 	DefaultPageName = "Auto Farm",
@@ -24,6 +23,7 @@ local RemotesFolder = ReplicatedStorage:WaitForChild("Remotes")
 -- // Warning GUI
 local WarningGUI = PlayerGui:WaitForChild("WarningNewBoxGui")
 local WarningFrame = WarningGUI:WaitForChild("MainFrame")
+local OkayButton = WarningFrame:WaitForChild("OkayButton")
 
 -- // Remotes
 local Remotes = {
@@ -395,6 +395,12 @@ local function RunAutoRoll()
 				VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
 				task.wait(0.1)
 				VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+
+				task.wait(0.2)
+
+				if OkayButton.Visible then
+					firesignal(OkayButton.Activated)
+				end
 			end
 		end
 	end
