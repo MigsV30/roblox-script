@@ -9,7 +9,7 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 -- // Library
 local Library = loadstring(game:HttpGet(
 	"https://raw.githubusercontent.com/MigsV30/roblox-script/refs/heads/BL-Farm-Script/BL-Farm%20UI"
-	))()
+))()
 
 local Window = Library.new({
 	DefaultPageName = "Auto Farm",
@@ -21,13 +21,18 @@ local Effects = workspace:WaitForChild("Effects")
 local Systems = workspace:WaitForChild("Systems")
 local RemotesFolder = ReplicatedStorage:WaitForChild("Remotes")
 
+-- // Warning GUI
+local WarningGUI = PlayerGui:WaitForChild("WarningNewBoxGui")
+local WarningFrame = WarningGUI:WaitForChild("MainFrame")
+
 -- // Remotes
 local Remotes = {
 	Obby = RemotesFolder:WaitForChild("ClaimObbyBonus"),
 	TimeReward = RemotesFolder:WaitForChild("ClaimPlaytimeReward"),
 	BallPurchase = RemotesFolder:WaitForChild("BallSkinPurchaseCash"),
 	CollectItems = RemotesFolder:WaitForChild("CollectCollectableObject"),
-	CollectVariants = RemotesFolder:WaitForChild("CollectVariantTokenSpawn")
+	CollectVariants = RemotesFolder:WaitForChild("CollectVariantTokenSpawn"),
+	Roll = RemotesFolder:WaitForChild("NewRequestConveyorRoll")
 }
 
 -- // Settings
@@ -89,18 +94,21 @@ local BallShop = {
 		Active = false;
 		Order = 1
 	};
+
 	Panther = {
 		Name = "Panther Ball";
 		Desc = "Auto buy the Panther Ball Shop!";
 		Active = false;
 		Order = 2
 	};
+
 	Meta = {
 		Name = "Meta Ball";
 		Desc = "Auto buy the Meta Ball Shop!";
 		Active = false;
 		Order = 3
 	};
+
 	Emperor = {
 		Name = "Emperor Ball";
 		Desc = "Auto buy the Emperor Ball Shop!";
@@ -123,6 +131,13 @@ local Misc = {
 		Active = false,
 		Cooldown = 300,
 		Order = 2
+	},
+
+	AutoRoll = {
+		Name = "Auto Roll",
+		Desc = "Automatically roll the conveyor!",
+		Active = false,
+		Order = 1
 	}
 }
 
@@ -147,11 +162,13 @@ local function Teleport(Position)
 
 	local Humanoid = Character:FindFirstChildOfClass("Humanoid")
 	local RootPart = Character:FindFirstChild("HumanoidRootPart")
+
 	if not Humanoid or not RootPart or Humanoid.Health <= 0 then
 		return false
 	end
 
 	local TargetCFrame
+
 	if typeof(Position) == "CFrame" then
 		TargetCFrame = Position
 	elseif typeof(Position) == "Instance" then
@@ -225,6 +242,7 @@ local function RunAutoItems()
 	while task.wait(0.5) do
 		if AutoFarms.AutoItems.Active then
 			local SpawnFolder = FindActiveFolder("ActiveCollectableObjects")
+
 			if SpawnFolder then
 				ProcessFarm(SpawnFolder, ReferenceFolder, Remotes.CollectItems, "AutoItems")
 			end
@@ -270,10 +288,8 @@ local function SetupObbyTimer(Name)
 		return
 	end
 
-	-- Hide library stopwatch
 	OriginalTimer.TextTransparency = 1
 
-	-- Create countdown label
 	local TimerLabel = Instance.new("TextLabel")
 	TimerLabel.Name = "CooldownTimer"
 	TimerLabel.AnchorPoint = OriginalTimer.AnchorPoint
@@ -369,6 +385,21 @@ local function RunAutoPurchase()
 	end
 end
 
+-- // Auto Roll
+local function RunAutoRoll()
+	while task.wait(0.2) do
+		if Misc.AutoRoll.Active then
+			if not WarningFrame.Visible then
+				Remotes.Roll:FireServer()
+			else
+				VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+				task.wait(0.1)
+				VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+			end
+		end
+	end
+end
+
 -- // White Screen
 local WhiteScreenGui = Instance.new("ScreenGui")
 WhiteScreenGui.Name = "BLFarmWhiteScreen"
@@ -393,7 +424,7 @@ WhiteFrame.Parent = WhiteScreenGui
 -- // Pages
 local FarmPage = Window.DefaultPage
 local ObbyPage = Window:CreatePage("Obby", "Automatically complete obbies!")
-local EventPage = Window:CreatePage("Events", "Automatically collect event rewards!")
+local RollPage = Window:CreatePage("Roll", "Automatically roll conveyor and buy lockers!")
 local MiscPage = Window:CreatePage("Misc", "Additional features!")
 
 -- // Auto Farm Toggles
@@ -437,7 +468,7 @@ for Name, Data in pairs(AutoObbySettings) do
 	SetupObbyTimer(Name)
 end
 
---// Ball Shop
+-- // Ball Shop
 local BallPage = Window:CreatePage("Ball Shop", "Automatically purchase balls!")
 
 for Name, Data in pairs(BallShop) do
@@ -452,6 +483,18 @@ for Name, Data in pairs(BallShop) do
 		end
 	})
 end
+
+-- // Roll Toggle
+RollPage:AddToggle({
+	Name = "AutoRoll",
+	Title = Misc.AutoRoll.Name,
+	Description = Misc.AutoRoll.Desc,
+	Order = Misc.AutoRoll.Order,
+
+	Callback = function(Value)
+		Misc.AutoRoll.Active = Value
+	end
+})
 
 -- // Misc Toggles
 MiscPage:AddToggle({
@@ -484,3 +527,4 @@ task.spawn(RunAutoObby)
 task.spawn(RunObbyTimers)
 task.spawn(RunClaimTimeReward)
 task.spawn(RunAutoPurchase)
+task.spawn(RunAutoRoll)
