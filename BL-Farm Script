@@ -1,3 +1,4 @@
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local VirtualInputManager = game:GetService("VirtualInputManager")
@@ -23,7 +24,6 @@ local RemotesFolder = ReplicatedStorage:WaitForChild("Remotes")
 -- // Remotes
 local Remotes = {
 	Obby = RemotesFolder:WaitForChild("ClaimObbyBonus"),
-	CollectTurkey = RemotesFolder:WaitForChild("ClaimTurkeyLeg"),
 	TimeReward = RemotesFolder:WaitForChild("ClaimPlaytimeReward"),
 	BallPurchase = RemotesFolder:WaitForChild("BallSkinPurchaseCash"),
 	CollectItems = RemotesFolder:WaitForChild("CollectCollectableObject"),
@@ -80,13 +80,6 @@ local AutoObbySettings = {
 			:WaitForChild("HardObby"),
 		Order = 3
 	}
-}
-
-local Event = {
-	Name = "Auto Turkey Leg",
-	Desc = "Automatically collect your turkey legs!",
-	Active = false,
-	Order = 1
 }
 
 local BallShop = {
@@ -340,65 +333,6 @@ local function RunAutoObby()
 	end
 end
 
--- // Auto Turkey
-local function RunAutoTurkey()
-	local ReferenceFolder = workspace:WaitForChild("Thanksgiving_2026"):WaitForChild("TurkeySpawns")
-
-	local ProcessedTurkeys = {}
-
-	while task.wait(0.25) do
-		if not Event.Active then
-			table.clear(ProcessedTurkeys)
-			continue
-		end
-
-		local CurrentTurkeys = {}
-
-		for _, Object in ipairs(Effects:GetDescendants()) do
-			if Object.Name == "FallingLeg"
-				and (Object:IsA("BasePart") or Object:IsA("Model")) then
-
-				CurrentTurkeys[Object] = true
-
-				if not ProcessedTurkeys[Object] then
-					local Reference = FindClosestReference(Object, ReferenceFolder)
-					if Reference then
-						ProcessedTurkeys[Object] = true
-
-						task.wait(2)
-
-						if not Event.Active or not Object.Parent then
-							continue
-						end
-
-						if Teleport(Object) then
-							for i = 1, 5 do
-								if not Event.Active or not Object.Parent then
-									break
-								end
-
-								VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false,game)
-
-								task.wait(0.15)
-
-								VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-
-								task.wait(0.25)
-							end
-						end
-					end
-				end
-			end
-		end
-
-		for Object in pairs(ProcessedTurkeys) do
-			if not CurrentTurkeys[Object] then
-				ProcessedTurkeys[Object] = nil
-			end
-		end
-	end
-end
-
 -- // Auto Time Rewards
 local function RunClaimTimeReward()
 	while task.wait(0.5) do
@@ -503,18 +437,6 @@ for Name, Data in pairs(AutoObbySettings) do
 	SetupObbyTimer(Name)
 end
 
--- // Auto Turkey Toggle
-EventPage:AddToggle({
-	Name = "AutoTurkey",
-	Title = Event.Name,
-	Description = Event.Desc,
-	Order = Event.Order,
-
-	Callback = function(Value)
-		Event.Active = Value
-	end
-})
-
 --// Ball Shop
 local BallPage = Window:CreatePage("Ball Shop", "Automatically purchase balls!")
 
@@ -560,6 +482,5 @@ task.spawn(RunAutoItems)
 task.spawn(RunAutoVariants)
 task.spawn(RunAutoObby)
 task.spawn(RunObbyTimers)
-task.spawn(RunAutoTurkey)
 task.spawn(RunClaimTimeReward)
 task.spawn(RunAutoPurchase)
