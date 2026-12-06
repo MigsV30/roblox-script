@@ -1,0 +1,670 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Library = {}
+
+function Library.new(config)
+	config = config or {}
+
+	local Player = Players.LocalPlayer
+	local PlayerGui = Player:WaitForChild("PlayerGui")
+
+	-- // Utils
+
+	-- // Create UI
+	local Gui = Instance.new("ScreenGui", PlayerGui)
+	Gui.Name = "Hub"
+	Gui.DisplayOrder = 3
+	Gui.ResetOnSpawn = false
+	Gui.IgnoreGuiInset = true
+	Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local Main = Instance.new("Frame", Gui)
+	Main.Name = "MainFrame"
+	Main.AnchorPoint = Vector2.new(0.5, 0.5)
+	Main.BackgroundTransparency = 1
+	Main.BorderSizePixel = 0
+	Main.Position = UDim2.new(0.5, 0, 0.5, 0)
+	Main.Size = UDim2.new(0.473, 0, 0.574, 0)
+
+	local UIScale = Instance.new("UIScale", Main)
+	UIScale.Scale = 1
+
+	-- // Background
+	local Background = Instance.new("Frame", Main)
+	Background.Name = "Background"
+	Background.AnchorPoint = Vector2.new(0.5, 0.5)
+	Background.BackgroundColor3 = Color3.fromRGB(31, 58, 121)
+	Background.BackgroundTransparency = 0
+	Background.BorderSizePixel = 0
+	Background.Position = UDim2.new(0.5, 0, 0.5, 0)
+	Background.Size = UDim2.new(1, 0, 1, 0)
+
+	local UICorner1 = Instance.new("UICorner", Background)
+	UICorner1.CornerRadius = UDim.new(0.05, 0)
+
+	local UIGradient1 = Instance.new("UIGradient", Background)
+	UIGradient1.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 30, 57)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(7, 13, 27))
+	})
+	UIGradient1.Rotation = 90
+
+	local UIStroke1 = Instance.new("UIStroke", Background)
+	UIStroke1.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	UIStroke1.BorderOffset = UDim.new(-0.005, 0)
+	UIStroke1.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	UIStroke1.Color = Color3.fromRGB(22, 90, 159)
+	UIStroke1.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+	UIStroke1.Thickness = 0.005
+
+	local Texture1 = Instance.new("ImageLabel", Background)
+	Texture1.Name = "Texture"
+	Texture1.BackgroundTransparency = 1
+	Texture1.BorderSizePixel = 0
+	Texture1.Size = UDim2.new(1, 0, 1, 0)
+	Texture1.ImageColor3 = Color3.fromRGB(50, 50, 50)
+	Texture1.Image = "rbxassetid://122719689715910"
+	Texture1.ImageTransparency = 0.95
+
+	-- // Side
+	local Side = Instance.new("Frame", Main)
+	Side.Name = "Side"
+	Side.AnchorPoint = Vector2.new(0, 0.5)
+	Side.BackgroundColor3 = Color3.fromRGB(8, 16, 30)
+	Side.BackgroundTransparency = 0.4
+	Side.BorderSizePixel = 0
+	Side.Position = UDim2.new(0.008, 0, 0.5, 0)
+	Side.Size = UDim2.new(0.25, 0, 0.97, 0)
+	Side.ZIndex = 2
+
+	local UICorner2 = Instance.new("UICorner", Side)
+	UICorner2.BottomLeftRadius = UDim.new(0.085, 0)
+	UICorner2.BottomRightRadius = UDim.new(0, 0)
+	UICorner2.TopLeftRadius = UDim.new(0.085, 0)
+	UICorner2.TopRightRadius = UDim.new(0, 0)
+
+	-- Title
+	local Title = Instance.new("Frame", Side)
+	Title.Name = "Title"
+	Title.BackgroundTransparency = 1
+	Title.BorderSizePixel = 0
+	Title.Size = UDim2.new(1, 0, 0.2, 0)
+
+	local Icon = Instance.new("ImageLabel", Title)
+	Icon.Name = "Icon"
+	Icon.AnchorPoint = Vector2.new(0, 0.5)
+	Icon.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+	Icon.BorderSizePixel = 0
+	Icon.Position = UDim2.new(0.05, 0, 0.5, 0)
+	Icon.Size = UDim2.new(0.3, 0, 0.62, 0)
+	Icon.ZIndex = 2
+	Icon.Image = "rbxassetid://95184906346981"
+
+	local UICorner3 = Instance.new("UICorner", Icon)
+	UICorner3.CornerRadius = UDim.new(0.15, 0)
+
+	local UIStroke1 = Instance.new("UIStroke", Icon)
+	UIStroke1.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	UIStroke1.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	UIStroke1.Color = Color3.fromRGB(159, 114, 0)
+	UIStroke1.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+	UIStroke1.Thickness = 0.04
+
+	local TitleText = Instance.new("TextLabel", Title)
+	TitleText.Name = "Title"
+	TitleText.BackgroundTransparency = 1
+	TitleText.BorderSizePixel = 0
+	TitleText.Position = UDim2.new(0.394, 0, 0.306, 0)
+	TitleText.Size = UDim2.new(0.555, 0, 0.225, 0)
+	TitleText.ZIndex = 2
+	TitleText.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold, Enum.FontStyle.Normal)
+	TitleText.Text = "BL-FARM"
+	TitleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+	TitleText.TextScaled = true
+	TitleText.TextStrokeTransparency = 0
+	TitleText.TextWrapped = true
+	TitleText.TextXAlignment = Enum.TextXAlignment.Left
+	TitleText.TextYAlignment = Enum.TextYAlignment.Center
+
+	local Subtitle = Instance.new("TextLabel", Title)
+	Subtitle.Name = "Subtitle"
+	Subtitle.BackgroundTransparency = 1
+	Subtitle.BorderSizePixel = 0
+	Subtitle.Position = UDim2.new(0.394, 0, 0.555, 0)
+	Subtitle.Size = UDim2.new(0.555, 0, 0.125, 0)
+	Subtitle.ZIndex = 2
+	Subtitle.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold, Enum.FontStyle.Normal)
+	Subtitle.Text = "GrindX Scripts"
+	Subtitle.TextColor3 = Color3.fromRGB(120, 150, 185)
+	Subtitle.TextScaled = true
+	Subtitle.TextStrokeTransparency = 0
+	Subtitle.TextWrapped = true
+	Subtitle.TextXAlignment = Enum.TextXAlignment.Left
+	Subtitle.TextYAlignment = Enum.TextYAlignment.Center
+
+	local Divider = Instance.new("Frame", Title)
+	Divider.Name = "Divider"
+	Divider.AnchorPoint = Vector2.new(0.5, 1)
+	Divider.BackgroundColor3 = Color3.fromRGB(23, 47, 84)
+	Divider.BorderSizePixel = 0
+	Divider.Position = UDim2.new(0.5, 0, 1, 0)
+	Divider.Size = UDim2.new(0.8, 0, 0.015, 0)
+	Divider.ZIndex = 2
+
+	-- Buttons
+	local Buttons = Instance.new("Frame", Side)
+	Buttons.Name = "Buttons"
+	Buttons.AnchorPoint = Vector2.new(0.5, 0.5)
+	Buttons.BackgroundTransparency = 1
+	Buttons.BorderSizePixel = 0
+	Buttons.Position = UDim2.new(0.5, 0, 0.6, 0)
+	Buttons.Size = UDim2.new(1, 0, 0.7, 0)
+
+	local UIGridLayout = Instance.new("UIGridLayout", Buttons)
+	UIGridLayout.CellPadding = UDim2.new(0, 0, 0.05, 0)
+	UIGridLayout.CellSize = UDim2.new(0.9, 0, 0.125, 0)
+	UIGridLayout.FillDirection = Enum.FillDirection.Horizontal
+	UIGridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	UIGridLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+
+	local function CreateButton(name, text)
+		local button = Instance.new("TextButton", Buttons)
+		button.Name = name
+		button.BackgroundColor3 = Color3.fromRGB(4, 9, 20)
+		button.BorderSizePixel = 0
+		button.AutoButtonColor = false
+		button.Text = ""
+
+		local UICorner4 = Instance.new("UICorner", button)
+		UICorner4.CornerRadius = UDim.new(0.15, 0)
+
+		local UIStroke2 = Instance.new("UIStroke", button)
+		UIStroke2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		UIStroke2.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+		UIStroke2.Color = Color3.fromRGB(255, 255, 255)
+		UIStroke2.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+		UIStroke2.Thickness = 0.05
+		UIStroke2.Transparency = 0.8
+
+		local TextLabel = Instance.new("TextLabel", button)
+		TextLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+		TextLabel.BackgroundTransparency = 1
+		TextLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
+		TextLabel.Size = UDim2.new(0.8, 0, 0.45, 0)
+		TextLabel.ZIndex = 2
+		TextLabel.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold, Enum.FontStyle.Normal)
+		TextLabel.Text = text
+		TextLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+		TextLabel.TextScaled = true
+		TextLabel.TextStrokeTransparency = 0
+		TextLabel.TextWrapped = true
+		TextLabel.TextXAlignment = Enum.TextXAlignment.Center
+		TextLabel.TextYAlignment = Enum.TextYAlignment.Center
+		return button
+	end
+
+	-- // Pages
+	local PagesFrame = Instance.new("Frame", Main)
+	PagesFrame.Name = "PagesFrame"
+	PagesFrame.AnchorPoint = Vector2.new(0, 0.5)
+	PagesFrame.BackgroundTransparency = 1
+	PagesFrame.BorderSizePixel = 0
+	PagesFrame.Position = UDim2.new(0.26, 0, 0.5, 0)
+	PagesFrame.Size = UDim2.new(0.732, 0, 0.97, 0)
+	PagesFrame.ZIndex = 2
+
+	local UICorner5 = Instance.new("UICorner", PagesFrame)
+	UICorner5.BottomLeftRadius = UDim.new(0, 0)
+	UICorner5.BottomRightRadius = UDim.new(0.035, 0)
+	UICorner5.TopLeftRadius = UDim.new(0, 0)
+	UICorner5.TopRightRadius = UDim.new(0.035, 0)
+
+	local function TitlePage(text, subtext)
+		local TitleText2 = Instance.new("TextLabel", PagesFrame)
+		TitleText2.Name = "Title"
+		TitleText2.BackgroundTransparency = 1
+		TitleText2.BorderSizePixel = 0
+		TitleText2.Position = UDim2.new(0.047, 0, 0.057, 0)
+		TitleText2.Size = UDim2.new(0.81, 0, 0.05, 0)
+		TitleText2.ZIndex = 2
+		TitleText2.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold, Enum.FontStyle.Normal)
+		TitleText2.Text = text
+		TitleText2.TextColor3 = Color3.fromRGB(255, 255, 255)
+		TitleText2.TextScaled = true
+		TitleText2.TextStrokeTransparency = 0
+		TitleText2.TextWrapped = true
+		TitleText2.TextXAlignment = Enum.TextXAlignment.Left
+		TitleText2.TextYAlignment = Enum.TextYAlignment.Center
+
+		local Subtitle2 = Instance.new("TextLabel", PagesFrame)
+		Subtitle2.Name = "Subtitle"
+		Subtitle2.BackgroundTransparency = 1
+		Subtitle2.BorderSizePixel = 0
+		Subtitle2.Position = UDim2.new(0.047, 0, 0.115, 0)
+		Subtitle2.Size = UDim2.new(0.905, 0, 0.025, 0)
+		Subtitle2.ZIndex = 2
+		Subtitle2.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold, Enum.FontStyle.Normal)
+		Subtitle2.Text = subtext
+		Subtitle2.TextColor3 = Color3.fromRGB(120, 150, 185)
+		Subtitle2.TextScaled = true
+		Subtitle2.TextStrokeTransparency = 0
+		Subtitle2.TextWrapped = true
+		Subtitle2.TextXAlignment = Enum.TextXAlignment.Left
+		Subtitle2.TextYAlignment = Enum.TextYAlignment.Center
+		return TitleText2, Subtitle2
+	end
+
+	local Pages = Instance.new("CanvasGroup", PagesFrame)
+	Pages.Name = "Pages"
+	Pages.AnchorPoint = Vector2.new(0.5, 0.5)
+	Pages.BackgroundTransparency = 1
+	Pages.BorderSizePixel = 0
+	Pages.Position = UDim2.new(0.5, 0, 0.575, 0)
+	Pages.Size = UDim2.new(0.95, 0, 0.75, 0)
+
+	local UIGradient2 = Instance.new("UIGradient", Pages)
+	UIGradient2.Rotation = 90
+	UIGradient2.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), 
+		NumberSequenceKeypoint.new(0.0909, 0), 
+		NumberSequenceKeypoint.new(0.902, 0),
+		NumberSequenceKeypoint.new(0.974, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+
+	-- Scrolling
+	local ScrollingFrame = Instance.new("ScrollingFrame", Pages)
+	ScrollingFrame.Name = "ScrollingFrame"
+	ScrollingFrame.Visible = false
+	ScrollingFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	ScrollingFrame.BackgroundTransparency = 1
+	ScrollingFrame.BorderSizePixel = 0
+	ScrollingFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	ScrollingFrame.Size = UDim2.new(0.965, 0, 0.95, 0)
+	ScrollingFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	ScrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	ScrollingFrame.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+	ScrollingFrame.ScrollBarThickness = 4
+
+	local UIListLayout = Instance.new("UIListLayout", ScrollingFrame)
+	UIListLayout.Padding = UDim.new(0.025, 0)
+	UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+	UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+
+	local UIPadding = Instance.new("UIPadding", ScrollingFrame)
+	UIPadding.PaddingBottom = UDim.new(0, 0)
+	UIPadding.PaddingLeft = UDim.new(0, 12)
+	UIPadding.PaddingRight = UDim.new(0, 0)
+	UIPadding.PaddingTop = UDim.new(0, 12)
+
+	local BottomPadding = Instance.new("Frame", ScrollingFrame)
+	BottomPadding.Name = "BottomPadding"
+	BottomPadding.BackgroundTransparency = 1
+	BottomPadding.BorderSizePixel = 0
+	BottomPadding.LayoutOrder = 999999999
+	BottomPadding.Size = UDim2.new(0.977, 0, 0.096, 0)
+
+	local function CreateCard(name: string, order: number, title: string, subtile: string, timer: boolean, timerText: string, parentFrame)
+		local Card = Instance.new("Frame", parentFrame or ScrollingFrame)
+		Card.Name = name
+		Card.BackgroundColor3 = Color3.fromRGB(14, 27, 49)
+		Card.BackgroundTransparency = 0.8
+		Card.LayoutOrder = order
+		Card.Size = UDim2.new(0.965, 0, 0.25, 0)
+
+		local UICorner6 = Instance.new("UICorner", Card)
+		UICorner6.CornerRadius = UDim.new(0.15, 0)
+
+		local UIStroke3 = Instance.new("UIStroke", Card)
+		UIStroke3.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		UIStroke3.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+		UIStroke3.Color = Color3.fromRGB(255, 255, 255)
+		UIStroke3.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+		UIStroke3.Thickness = 0.03
+		UIStroke3.Transparency = 0.8
+
+		local TitleText3 = Instance.new("TextLabel", Card)
+		TitleText3.Name = "Title"
+		TitleText3.BackgroundTransparency = 1
+		TitleText3.BorderSizePixel = 0
+		TitleText3.Position = UDim2.new(0.033, 0, 0.153, 0)
+		TitleText3.Size = UDim2.new(0.791, 0, 0.2, 0)
+		TitleText3.ZIndex = 2
+		TitleText3.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold, Enum.FontStyle.Normal)
+		TitleText3.Text = title
+		TitleText3.TextColor3 = Color3.fromRGB(255, 255, 255)
+		TitleText3.TextScaled = true
+		TitleText3.TextStrokeTransparency = 0
+		TitleText3.TextWrapped = true
+		TitleText3.TextXAlignment = Enum.TextXAlignment.Left
+		TitleText3.TextYAlignment = Enum.TextYAlignment.Center
+
+		local Subtitle3 = Instance.new("TextLabel", Card)
+		Subtitle3.Name = "Subtitle"
+		Subtitle3.BackgroundTransparency = 1
+		Subtitle3.BorderSizePixel = 0
+		Subtitle3.Position = UDim2.new(0.033, 0, 0.445, 0)
+		Subtitle3.Size = UDim2.new(0.791, 0, 0.165, 0)
+		Subtitle3.ZIndex = 2
+		Subtitle3.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold, Enum.FontStyle.Normal)
+		Subtitle3.Text = subtile
+		Subtitle3.TextColor3 = Color3.fromRGB(120, 150, 185)
+		Subtitle3.TextScaled = true
+		Subtitle3.TextStrokeTransparency = 0
+		Subtitle3.TextWrapped = true
+		Subtitle3.TextXAlignment = Enum.TextXAlignment.Left
+		Subtitle3.TextYAlignment = Enum.TextYAlignment.Center
+
+		local Toggle = Instance.new("TextButton", Card)
+		Toggle.Name = "Toggle"
+		Toggle.AutoButtonColor = false
+		Toggle.AnchorPoint = Vector2.new(0, 0.5)
+		Toggle.BackgroundColor3 = Color3.fromRGB(17, 34, 61)
+		Toggle.Position = UDim2.new(0.853, 0, 0.5, 0)
+		Toggle.Size = UDim2.new(0.112, 0, 0.356, 0)
+		Toggle.Text = ""
+
+		local UICorner7 = Instance.new("UICorner", Toggle)
+		UICorner7.CornerRadius = UDim.new(1, 0)
+
+		local Circle = Instance.new("Frame", Toggle)
+		Circle.Name = "Circle"
+		Circle.AnchorPoint = Vector2.new(0, 0.5)
+		Circle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		Circle.Position = UDim2.new(0.059, 0, 0.5, 0)
+		Circle.Size = UDim2.new(0.333, 0, 0.608, 0)
+
+		local UICorner8 = Instance.new("UICorner", Circle)
+		UICorner8.CornerRadius = UDim.new(1, 0)
+
+		if timer == true then
+			Toggle.Position = UDim2.new(0.853, 0, 0.65, 0)
+
+			local Timer = Instance.new("TextLabel", Card)
+			Timer.Name = "Timer"
+			Timer.AnchorPoint = Vector2.new(0, 0.5)
+			Timer.BackgroundTransparency = 1
+			Timer.Position = UDim2.new(0.853, 0, 0.285, 0)
+			Timer.Size = UDim2.new(0.112, 0, 0.356, 0)
+			Timer.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold, Enum.FontStyle.Normal)
+			Timer.Text = timerText
+			Timer.TextColor3 = Color3.fromRGB(80, 190, 255)
+			Timer.TextScaled = true
+			Timer.TextStrokeTransparency = 0
+			Timer.TextWrapped = true
+			Timer.TextXAlignment = Enum.TextXAlignment.Left
+			Timer.TextYAlignment = Enum.TextYAlignment.Center
+		end
+		return Card
+	end
+
+	-- // MainButton
+	local MainButton = Instance.new("TextButton", Gui)
+	MainButton.Name = "MainButton"
+	MainButton.AutoButtonColor = false
+	MainButton.AnchorPoint = Vector2.new(0.5, 0)
+	MainButton.BackgroundColor3 = Color3.fromRGB(31, 58, 121)
+	MainButton.Position = UDim2.new(0.5, 0, 0.05, 0)
+	MainButton.Size = UDim2.new(0.036, 0, 0.069, 0)
+	MainButton.ZIndex = 9999999
+	MainButton.Text = ""
+
+	local UICorner9 = Instance.new("UICorner", MainButton)
+	UICorner9.CornerRadius = UDim.new(0.15, 0)
+
+	local UIGradient3 = Instance.new("UIGradient", MainButton)
+	UIGradient3.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 30, 57)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(7, 13, 27))
+	})
+	UIGradient3.Rotation = 90
+
+	local UIStroke4 = Instance.new("UIStroke", MainButton)
+	UIStroke4.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	UIStroke4.BorderOffset = UDim.new(-0.02, 0)
+	UIStroke4.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	UIStroke4.Color = Color3.fromRGB(22, 90, 159)
+	UIStroke4.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+	UIStroke4.Thickness = 0.05
+
+	local Texture2 = Instance.new("ImageLabel", MainButton)
+	Texture2.Name = "Texture"
+	Texture2.BackgroundTransparency = 1
+	Texture2.BorderSizePixel = 0
+	Texture2.Size = UDim2.new(1, 0, 1, 0)
+	Texture2.ImageColor3 = Color3.fromRGB(50, 50, 50)
+	Texture2.Image = "rbxassetid://122719689715910"
+	Texture2.ImageTransparency = 0.95
+
+	local Icon = Instance.new("ImageLabel", MainButton)
+	Icon.Name = "Icon"
+	Icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	Icon.BackgroundTransparency = 1
+	Icon.Position = UDim2.new(0.5, 0, 0.5, 0)
+	Icon.Size = UDim2.new(0.65, 0, 0.65, 0)
+	Icon.ZIndex = 2
+	Icon.Image = "rbxassetid://99773678199374"
+	Icon.ScaleType = Enum.ScaleType.Fit
+
+	-- // Controls
+
+	-- // Library functionality
+	local pageTitle, pageSubtitle = TitlePage("SELECT A CATEGORY", "Choose a category from the sidebar.")
+	local pageList = {}
+	local activePage = nil
+	local isOpen = true
+	local animationBusy = false
+
+	local OPEN_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	local CLOSE_INFO = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local TOGGLE_INFO = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+	local function makePageContainer()
+		local frame = Instance.new("ScrollingFrame")
+		frame.Name = "PageContent"
+		frame.Visible = false
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.BackgroundTransparency = 1
+		frame.BorderSizePixel = 0
+		frame.Position = UDim2.new(0.5, 0, 0.5, 0)
+		frame.Size = UDim2.new(0.965, 0, 0.95, 0)
+		frame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		frame.CanvasSize = UDim2.new(0, 0, 0, 0)
+		frame.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+		frame.ScrollBarThickness = 4
+
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0.025, 0)
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.VerticalAlignment = Enum.VerticalAlignment.Top
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		layout.Parent = frame
+
+		local padding = Instance.new("UIPadding")
+		padding.PaddingBottom = UDim.new(0, 0)
+		padding.PaddingLeft = UDim.new(0, 12)
+		padding.PaddingRight = UDim.new(0, 0)
+		padding.PaddingTop = UDim.new(0, 12)
+		padding.Parent = frame
+
+		local bottom = Instance.new("Frame")
+		bottom.Name = "BottomPadding"
+		bottom.BackgroundTransparency = 1
+		bottom.BorderSizePixel = 0
+		bottom.LayoutOrder = 999999999
+		bottom.Size = UDim2.new(0.977, 0, 0.096, 0)
+		bottom.Parent = frame
+
+		frame.Parent = Pages
+		return frame
+	end
+
+	local function selectPage(page)
+		if activePage == page then return end
+		activePage = page
+		pageTitle.Text = string.upper(page.Name)
+		pageSubtitle.Text = page.Subtitle
+		for _, item in ipairs(pageList) do
+			item.Container.Visible = (item == page)
+			local stroke = item.Button:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				TweenService:Create(stroke, TOGGLE_INFO, {Transparency = (item == page) and 0.35 or 0.8}):Play()
+			end
+			TweenService:Create(item.Button, TOGGLE_INFO, {
+				BackgroundColor3 = (item == page) and Color3.fromRGB(16, 43, 78) or Color3.fromRGB(4, 9, 20)
+			}):Play()
+		end
+	end
+
+	local PageAPI = {}
+	PageAPI.__index = PageAPI
+
+	function PageAPI:AddToggle(options)
+		options = options or {}
+		local title = options.Title or options.Name or "Toggle"
+		local description = options.Description or ""
+		local name = options.Name or title:gsub("%s+", "")
+		local hasTimer = options.Timer == true
+		local card = CreateCard(name, options.Order or (#self.Container:GetChildren() + 1), title, description,
+			hasTimer, options.TimerText or "00:00", self.Container)
+		local toggle = card:FindFirstChild("Toggle")
+		local circle = toggle and toggle:FindFirstChild("Circle")
+		local timerLabel = card:FindFirstChild("Timer")
+		local enabled = false
+		local startedAt = nil
+		local timerToken = 0
+
+		local function updateTimer()
+			if not timerLabel then return end
+			local elapsed = math.max(0, math.floor(os.clock() - (startedAt or os.clock())))
+			timerLabel.Text = string.format("%02d:%02d", math.floor(elapsed / 60), elapsed % 60)
+		end
+
+		local function setState(value, callCallback)
+			value = value == true
+			if enabled == value and callCallback ~= true then return end
+			enabled = value
+			if toggle and circle then
+				TweenService:Create(toggle, TOGGLE_INFO, {
+					BackgroundColor3 = enabled and Color3.fromRGB(22, 104, 170) or Color3.fromRGB(17, 34, 61)
+				}):Play()
+				TweenService:Create(circle, TOGGLE_INFO, {
+					Position = enabled and UDim2.new(0.608, 0, 0.5, 0) or UDim2.new(0.059, 0, 0.5, 0)
+				}):Play()
+			end
+			timerToken += 1
+			local token = timerToken
+			if enabled and timerLabel then
+				startedAt = os.clock()
+				task.spawn(function()
+					while enabled and timerToken == token and timerLabel.Parent do
+						updateTimer()
+						task.wait(0.25)
+					end
+				end)
+			elseif timerLabel then
+				startedAt = nil
+				timerLabel.Text = options.TimerText or "00:00"
+			end
+			if callCallback ~= false and typeof(options.Callback) == "function" then
+				task.spawn(options.Callback, enabled)
+			end
+		end
+
+		if options.Default == true then setState(true, false) end
+		if toggle then toggle.Activated:Connect(function() setState(not enabled, true) end) end
+
+		local api = {}
+		function api:Set(value) setState(value, true) end
+		function api:Get() return enabled end
+		function api:Destroy() if card then card:Destroy() end end
+		return api
+	end
+
+	local function createPage(name, subtitle)
+		name = name or ("PAGE " .. tostring(#pageList + 1))
+		subtitle = subtitle or ""
+		local container = (#pageList == 0) and ScrollingFrame or makePageContainer()
+		local button = CreateButton("Page_" .. tostring(#pageList + 1), name)
+		local page = setmetatable({Name = name, Subtitle = subtitle, Button = button, Container = container}, PageAPI)
+		table.insert(pageList, page)
+		container.Visible = false
+		button.Activated:Connect(function() selectPage(page) end)
+		return page
+	end
+
+	local function setVisible(value)
+		value = value == true
+		if animationBusy or isOpen == value then return end
+		animationBusy = true
+		isOpen = value
+		if value then
+			Main.Visible = true
+			UIScale.Scale = 0.92
+			Background.BackgroundTransparency = 1
+			TweenService:Create(UIScale, OPEN_INFO, {Scale = 1}):Play()
+			local tween = TweenService:Create(Background, OPEN_INFO, {BackgroundTransparency = 0})
+			tween:Play()
+			tween.Completed:Wait()
+		else
+			local scaleTween = TweenService:Create(UIScale, CLOSE_INFO, {Scale = 0.92})
+			local bgTween = TweenService:Create(Background, CLOSE_INFO, {BackgroundTransparency = 1})
+			scaleTween:Play()
+			bgTween:Play()
+			bgTween.Completed:Wait()
+			Main.Visible = false
+			UIScale.Scale = 1
+			Background.BackgroundTransparency = 0
+		end
+		animationBusy = false
+	end
+
+	local function makeDraggable(handle, target)
+		local dragging, dragStart, startPosition = false, nil, nil
+		handle.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				dragStart = input.Position
+				startPosition = target.Position
+				input.Changed:Connect(function()
+					if input.UserInputState == Enum.UserInputState.End then dragging = false end
+				end)
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(input)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				local delta = input.Position - dragStart
+				target.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X,
+					startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
+			end
+		end)
+	end
+
+	Title.Active = true
+	makeDraggable(Title, Main)
+	makeDraggable(MainButton, MainButton)
+	MainButton.Activated:Connect(function() setVisible(not isOpen) end)
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then return end
+		if input.KeyCode == Enum.KeyCode.LeftControl or input.KeyCode == Enum.KeyCode.RightControl then
+			if isOpen then setVisible(false) end
+		end
+	end)
+	MainButton.Visible = true
+	Main.Visible = true
+
+	local self = {}
+	function self:CreatePage(name, subtitle) return createPage(name, subtitle) end
+	function self:SetVisible(value) setVisible(value) end
+	function self:ToggleVisible() setVisible(not isOpen) end
+	function self:GetVisible() return isOpen end
+	function self:GetGui() return Gui end
+	function self:Destroy() Gui:Destroy() end
+
+	self.DefaultPage = createPage(config.DefaultPageName or "Auto Farm", config.DefaultPageSubtitle or "Automate your progress!")
+	return self
+end
+
+return Library

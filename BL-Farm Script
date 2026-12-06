@@ -1,0 +1,552 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+-- // Library
+local Library = loadstring(game:HttpGet(
+	"https://raw.githubusercontent.com/MigsV30/roblox-script/refs/heads/BL-Farm-Script/BL-Farm%20UI"
+	))()
+
+local Window = Library.new({
+	DefaultPageName = "Auto Farm",
+	DefaultPageSubtitle = "Automate your progress!"
+})
+
+-- // Folders
+local Effects = workspace:WaitForChild("Effects")
+local Systems = workspace:WaitForChild("Systems")
+local RemotesFolder = ReplicatedStorage:WaitForChild("Remotes")
+
+-- // Warning GUI
+local WarningGUI = PlayerGui:WaitForChild("WarningNewBoxGui")
+local WarningFrame = WarningGUI:WaitForChild("MainFrame")
+local OkayButton = WarningFrame:WaitForChild("OkayButton")
+
+-- // Remotes
+local Remotes = {
+	Obby = RemotesFolder:WaitForChild("ClaimObbyBonus"),
+	TimeReward = RemotesFolder:WaitForChild("ClaimPlaytimeReward"),
+	BallPurchase = RemotesFolder:WaitForChild("BallSkinPurchaseCash"),
+	CollectItems = RemotesFolder:WaitForChild("CollectCollectableObject"),
+	CollectVariants = RemotesFolder:WaitForChild("CollectVariantTokenSpawn"),
+	Roll = RemotesFolder:WaitForChild("NewRequestConveyorRoll")
+}
+
+-- // Settings
+local AutoFarms = {
+	AutoItems = {
+		Name = "Auto Items",
+		Desc = "Teleport to the items and collect them!",
+		Active = false,
+		Order = 1
+	},
+
+	AutoVariants = {
+		Name = "Auto Variants",
+		Desc = "Teleport to the variants and collect them!",
+		Active = false,
+		Order = 2
+	}
+}
+
+local AutoObbySettings = {
+	Easy = {
+		Name = "Easy Obby",
+		Desc = "Auto complete the easy obby!",
+		Active = false,
+		Cooldown = 300,
+		Position = Systems:WaitForChild("Obby")
+			:WaitForChild("VictoryParts")
+			:WaitForChild("EasyObby"),
+		Order = 1
+	},
+
+	Medium = {
+		Name = "Medium Obby",
+		Desc = "Auto complete the medium obby!",
+		Active = false,
+		Cooldown = 600,
+		Position = Systems:WaitForChild("Obby")
+			:WaitForChild("VictoryParts")
+			:WaitForChild("MediumObby"),
+		Order = 2
+	},
+
+	Hard = {
+		Name = "Hard Obby",
+		Desc = "Auto complete the hard obby!",
+		Active = false,
+		Cooldown = 900,
+		Position = Systems:WaitForChild("Obby")
+			:WaitForChild("VictoryParts")
+			:WaitForChild("HardObby"),
+		Order = 3
+	}
+}
+
+local BallShop = {
+	King = {
+		Name = "King Ball";
+		Desc = "Auto buy the King Ball Shop!";
+		Active = false;
+		Order = 1
+	};
+
+	Panther = {
+		Name = "Panther Ball";
+		Desc = "Auto buy the Panther Ball Shop!";
+		Active = false;
+		Order = 2
+	};
+
+	Meta = {
+		Name = "Meta Ball";
+		Desc = "Auto buy the Meta Ball Shop!";
+		Active = false;
+		Order = 3
+	};
+
+	Emperor = {
+		Name = "Emperor Ball";
+		Desc = "Auto buy the Emperor Ball Shop!";
+		Active = false;
+		Order = 4
+	};
+}
+
+local Misc = {
+	WhiteScreen = {
+		Name = "White Screen",
+		Desc = "Add a static screen to improve performance!",
+		Active = false,
+		Order = 1
+	},
+
+	ClaimTimeReward = {
+		Name = "Auto Time Rewards",
+		Desc = "Automatically claim your time rewards!",
+		Active = false,
+		Cooldown = 300,
+		Order = 2
+	},
+
+	AutoRoll = {
+		Name = "Auto Roll",
+		Desc = "Automatically roll the conveyor!",
+		Active = false,
+		Order = 1
+	}
+}
+
+-- // Cooldowns
+local LastClaim = {
+	Easy = 0,
+	Medium = 0,
+	Hard = 0
+}
+
+local LastTimeReward = 0
+
+-- // Timer Labels
+local ObbyTimerLabels = {}
+
+-- // Helpers
+local function Teleport(Position)
+	local Character = Player.Character
+	if not Character then
+		return false
+	end
+
+	local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+	local RootPart = Character:FindFirstChild("HumanoidRootPart")
+
+	if not Humanoid or not RootPart or Humanoid.Health <= 0 then
+		return false
+	end
+
+	local TargetCFrame
+
+	if typeof(Position) == "CFrame" then
+		TargetCFrame = Position
+	elseif typeof(Position) == "Instance" then
+		if Position:IsA("BasePart") or Position:IsA("Model") then
+			TargetCFrame = Position:GetPivot()
+		else
+			return false
+		end
+	else
+		return false
+	end
+
+	Character:PivotTo(TargetCFrame + Vector3.new(0, 3, 0))
+
+	return true
+end
+
+local function FindActiveFolder(FolderName)
+	for _, Object in ipairs(Systems:GetChildren()) do
+		if Object.Name == FolderName and #Object:GetChildren() > 0 then
+			return Object
+		end
+	end
+
+	return nil
+end
+
+local function FindClosestReference(Object, ReferenceFolder)
+	local ObjectPosition = Object:GetPivot().Position
+
+	local ClosestReference = nil
+	local ClosestDistance = math.huge
+
+	for _, Reference in ipairs(ReferenceFolder:GetChildren()) do
+		if Reference:IsA("BasePart") then
+			local Distance = (Reference.Position - ObjectPosition).Magnitude
+
+			if Distance < ClosestDistance then
+				ClosestDistance = Distance
+				ClosestReference = Reference
+			end
+		end
+	end
+
+	return ClosestReference
+end
+
+local function ProcessFarm(SpawnFolder, ReferenceFolder, Remote, Setting)
+	for _, Object in ipairs(SpawnFolder:GetChildren()) do
+		if not AutoFarms[Setting].Active then
+			break
+		end
+
+		if Object:IsA("BasePart") or Object:IsA("Model") then
+			local Reference = FindClosestReference(Object, ReferenceFolder)
+
+			if Reference then
+				if Teleport(Object:GetPivot()) then
+					Remote:FireServer(Reference)
+					task.wait(0.2)
+				end
+			end
+		end
+	end
+end
+
+-- // Auto Items
+local function RunAutoItems()
+	local ReferenceFolder = Systems:WaitForChild("CollectableObjects")
+
+	while task.wait(0.5) do
+		if AutoFarms.AutoItems.Active then
+			local SpawnFolder = FindActiveFolder("ActiveCollectableObjects")
+
+			if SpawnFolder then
+				ProcessFarm(SpawnFolder, ReferenceFolder, Remotes.CollectItems, "AutoItems")
+			end
+		end
+	end
+end
+
+-- // Auto Variants
+local function RunAutoVariants()
+	local SpawnFolder = Systems:WaitForChild("ActiveVariantTokenSpawns")
+	local ReferenceFolder = Systems:WaitForChild("VariantTokenSpawns")
+
+	while task.wait(0.5) do
+		if AutoFarms.AutoVariants.Active then
+			ProcessFarm(SpawnFolder, ReferenceFolder, Remotes.CollectVariants, "AutoVariants")
+		end
+	end
+end
+
+-- // Format Timer
+local function FormatTime(Seconds)
+	Seconds = math.max(0, math.floor(Seconds))
+
+	local Minutes = math.floor(Seconds / 60)
+	local RemainingSeconds = Seconds % 60
+
+	return string.format("%02d:%02d", Minutes, RemainingSeconds)
+end
+
+-- // Setup Obby Timer
+local function SetupObbyTimer(Name)
+	local Card = Window:GetGui():FindFirstChild(Name, true)
+
+	if not Card then
+		warn("Obby card not found:", Name)
+		return
+	end
+
+	local OriginalTimer = Card:FindFirstChild("Timer")
+
+	if not OriginalTimer then
+		warn("Original timer not found:", Name)
+		return
+	end
+
+	OriginalTimer.TextTransparency = 1
+
+	local TimerLabel = Instance.new("TextLabel")
+	TimerLabel.Name = "CooldownTimer"
+	TimerLabel.AnchorPoint = OriginalTimer.AnchorPoint
+	TimerLabel.BackgroundTransparency = 1
+	TimerLabel.Position = OriginalTimer.Position
+	TimerLabel.Size = OriginalTimer.Size
+	TimerLabel.FontFace = OriginalTimer.FontFace
+	TimerLabel.Text = "00:00"
+	TimerLabel.TextColor3 = OriginalTimer.TextColor3
+	TimerLabel.TextScaled = true
+	TimerLabel.TextStrokeTransparency = 0
+	TimerLabel.TextWrapped = true
+	TimerLabel.TextXAlignment = OriginalTimer.TextXAlignment
+	TimerLabel.TextYAlignment = OriginalTimer.TextYAlignment
+	TimerLabel.ZIndex = OriginalTimer.ZIndex + 1
+	TimerLabel.Parent = Card
+
+	ObbyTimerLabels[Name] = TimerLabel
+end
+
+-- // Update Obby Timers
+local function RunObbyTimers()
+	while task.wait(0.25) do
+		for Name, Data in pairs(AutoObbySettings) do
+			local TimerLabel = ObbyTimerLabels[Name]
+
+			if TimerLabel and TimerLabel.Parent then
+				local Elapsed = os.time() - LastClaim[Name]
+				local Remaining = math.max(0, Data.Cooldown - Elapsed)
+
+				TimerLabel.Text = FormatTime(Remaining)
+			end
+		end
+	end
+end
+
+-- // Auto Obby
+local function RunAutoObby()
+	while task.wait(0.5) do
+		for Name, Data in pairs(AutoObbySettings) do
+			if Data.Active then
+				local CurrentTime = os.time()
+				local LastTime = LastClaim[Name] or 0
+
+				if CurrentTime - LastTime >= Data.Cooldown then
+					if Teleport(Data.Position) then
+						task.wait(1)
+
+						if Data.Active then
+							Remotes.Obby:FireServer(Data.Position)
+							LastClaim[Name] = os.time()
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- // Auto Time Rewards
+local function RunClaimTimeReward()
+	while task.wait(0.5) do
+		local Data = Misc.ClaimTimeReward
+
+		if Data.Active then
+			local CurrentTime = os.time()
+
+			if CurrentTime - LastTimeReward >= Data.Cooldown then
+				for i = 1, 12 do
+					if not Data.Active then
+						break
+					end
+
+					Remotes.TimeReward:FireServer(i)
+					task.wait(0.2)
+				end
+
+				LastTimeReward = os.time()
+			end
+		end
+	end
+end
+
+-- // Auto Purchase Function
+local function RunAutoPurchase()
+	while task.wait(0.5) do
+		for Name, Data in pairs(BallShop) do
+			if Data.Active then
+				Remotes.BallPurchase:FireServer(Name)
+				task.wait(0.2)
+			end
+		end
+	end
+end
+
+local function ClickButton(Button)
+	if not Button or not Button.Visible then
+		return
+	end
+
+	local Position = Button.AbsolutePosition
+	local Size = Button.AbsoluteSize
+
+	local X = Position.X + (Size.X / 2)
+	local Y = Position.Y + (Size.Y / 2)
+
+	VirtualInputManager:SendMouseMoveEvent(X, Y, game)
+	VirtualInputManager:SendMouseButtonEvent(X, Y, 0, true, game, 0)
+	task.wait(0.05)
+	VirtualInputManager:SendMouseButtonEvent(X, Y, 0, false, game, 0)
+end
+
+local function RunAutoRoll()
+	while task.wait(0.2) do
+		if Misc.AutoRoll.Active then
+			if not WarningFrame.Visible then
+				Remotes.Roll:FireServer()
+			else
+				VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+				task.wait(0.1)
+				VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+
+				task.wait(0.2)
+
+				if OkayButton and OkayButton.Visible then
+					ClickButton(OkayButton)
+				end
+			end
+		end
+	end
+end
+
+-- // White Screen
+local WhiteScreenGui = Instance.new("ScreenGui")
+WhiteScreenGui.Name = "BLFarmWhiteScreen"
+WhiteScreenGui.ResetOnSpawn = false
+WhiteScreenGui.IgnoreGuiInset = true
+WhiteScreenGui.DisplayOrder = 2
+WhiteScreenGui.Enabled = false
+WhiteScreenGui.Parent = PlayerGui
+
+local WhiteFrame = Instance.new("ImageLabel")
+WhiteFrame.Name = "WhiteFrame"
+WhiteFrame.Size = UDim2.fromScale(1, 1)
+WhiteFrame.Position = UDim2.fromScale(0, 0)
+WhiteFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+WhiteFrame.BackgroundTransparency = 1
+WhiteFrame.BorderSizePixel = 0
+WhiteFrame.ZIndex = 1
+WhiteFrame.ImageColor3 = Color3.fromRGB(50, 50, 50)
+WhiteFrame.Image = "rbxassetid://122719689715910"
+WhiteFrame.Parent = WhiteScreenGui
+
+-- // Pages
+local FarmPage = Window.DefaultPage
+local ObbyPage = Window:CreatePage("Obby", "Automatically complete obbies!")
+local RollPage = Window:CreatePage("Roll", "Automatically roll conveyor and buy lockers!")
+local MiscPage = Window:CreatePage("Misc", "Additional features!")
+
+-- // Auto Farm Toggles
+FarmPage:AddToggle({
+	Name = "AutoItems",
+	Title = AutoFarms.AutoItems.Name,
+	Description = AutoFarms.AutoItems.Desc,
+	Order = AutoFarms.AutoItems.Order,
+
+	Callback = function(Value)
+		AutoFarms.AutoItems.Active = Value
+	end
+})
+
+FarmPage:AddToggle({
+	Name = "AutoVariants",
+	Title = AutoFarms.AutoVariants.Name,
+	Description = AutoFarms.AutoVariants.Desc,
+	Order = AutoFarms.AutoVariants.Order,
+
+	Callback = function(Value)
+		AutoFarms.AutoVariants.Active = Value
+	end
+})
+
+-- // Obby Toggles
+for Name, Data in pairs(AutoObbySettings) do
+	ObbyPage:AddToggle({
+		Name = Name,
+		Title = Data.Name,
+		Description = Data.Desc,
+		Order = Data.Order,
+		Timer = true,
+		TimerText = "00:00",
+
+		Callback = function(Value)
+			Data.Active = Value
+		end
+	})
+
+	SetupObbyTimer(Name)
+end
+
+-- // Ball Shop
+local BallPage = Window:CreatePage("Ball Shop", "Automatically purchase balls!")
+
+for Name, Data in pairs(BallShop) do
+	BallPage:AddToggle({
+		Name = Name,
+		Title = Data.Name,
+		Description = "Automatically purchase " .. Data.Name,
+		Order = Data.Order,
+
+		Callback = function(Value)
+			Data.Active = Value
+		end
+	})
+end
+
+-- // Roll Toggle
+RollPage:AddToggle({
+	Name = "AutoRoll",
+	Title = Misc.AutoRoll.Name,
+	Description = Misc.AutoRoll.Desc,
+	Order = Misc.AutoRoll.Order,
+
+	Callback = function(Value)
+		Misc.AutoRoll.Active = Value
+	end
+})
+
+-- // Misc Toggles
+MiscPage:AddToggle({
+	Name = "WhiteScreen",
+	Title = Misc.WhiteScreen.Name,
+	Description = Misc.WhiteScreen.Desc,
+	Order = Misc.WhiteScreen.Order,
+
+	Callback = function(Value)
+		Misc.WhiteScreen.Active = Value
+		WhiteScreenGui.Enabled = Value
+	end
+})
+
+MiscPage:AddToggle({
+	Name = "ClaimTimeReward",
+	Title = Misc.ClaimTimeReward.Name,
+	Description = Misc.ClaimTimeReward.Desc,
+	Order = Misc.ClaimTimeReward.Order,
+
+	Callback = function(Value)
+		Misc.ClaimTimeReward.Active = Value
+	end
+})
+
+-- // Start Systems
+task.spawn(RunAutoItems)
+task.spawn(RunAutoVariants)
+task.spawn(RunAutoObby)
+task.spawn(RunObbyTimers)
+task.spawn(RunClaimTimeReward)
+task.spawn(RunAutoPurchase)
+task.spawn(RunAutoRoll)
