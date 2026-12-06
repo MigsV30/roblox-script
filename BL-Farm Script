@@ -385,7 +385,23 @@ local function RunAutoPurchase()
 	end
 end
 
--- // Auto Roll
+local function ClickButton(Button)
+	if not Button or not Button.Visible then
+		return
+	end
+
+	local Position = Button.AbsolutePosition
+	local Size = Button.AbsoluteSize
+
+	local X = Position.X + (Size.X / 2)
+	local Y = Position.Y + (Size.Y / 2)
+
+	VirtualInputManager:SendMouseMoveEvent(X, Y, game)
+	VirtualInputManager:SendMouseButtonEvent(X, Y, 0, true, game, 0)
+	task.wait(0.05)
+	VirtualInputManager:SendMouseButtonEvent(X, Y, 0, false, game, 0)
+end
+
 local function RunAutoRoll()
 	while task.wait(0.2) do
 		if Misc.AutoRoll.Active then
@@ -398,8 +414,8 @@ local function RunAutoRoll()
 
 				task.wait(0.2)
 
-				if OkayButton.Visible then
-					firesignal(OkayButton.Activated)
+				if OkayButton and OkayButton.Visible then
+					ClickButton(OkayButton)
 				end
 			end
 		end
